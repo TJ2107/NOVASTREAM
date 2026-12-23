@@ -1,4 +1,4 @@
-const CACHE_NAME = 'streambox-v2';
+const CACHE_NAME = 'streambox-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -37,8 +37,11 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // Skip video streams, HLS segments (.ts, .m4s), and proxy requests
+  // Skip cross-origin, API, proxy, video streams, and HLS segments
   if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/proxy') ||
     url.pathname.endsWith('.ts') ||
     url.pathname.endsWith('.m4s') ||
     url.pathname.endsWith('.mp4') ||

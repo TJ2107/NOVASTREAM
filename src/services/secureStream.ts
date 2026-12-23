@@ -70,11 +70,37 @@ export const secureUrl = (u: string, headers?: Record<string, string>): string =
     return `/proxy?url=${encodeURIComponent(cleanUrl)}${headersParam}`;
   }
 
-  // Force server proxy for unencrypted HTTP streams
-  if (cleanUrl.startsWith('http://')) {
-    return `/proxy?url=${encodeURIComponent(cleanUrl)}`;
+  // Force server proxy for unencrypted HTTP streams (case-insensitive)
+  if (/^http:\/\//i.test(cleanUrl)) {
+    return `/api/proxy?url=${encodeURIComponent(cleanUrl)}`;
   }
 
+  return cleanUrl;
+};
+
+/**
+ * Construit l'URL sûre pour un <iframe> (portails web ou lecteurs embarqués) :
+ * - Tout lien http:// passe obligatoirement par /api/proxy (HTTPS) pour éviter le blocage Mixed Content.
+ * - Si forceProxy est vrai, même une page https:// passe par /api/proxy afin de réécrire ses flux vidéo http:// internes.
+ */
+export const proxyIframeUrl = (
+  url: string,
+  forceProxy = false,
+  headers?: Record<string, string>
+): string => {
+  if (!url) return url;
+  const cleanUrl = url.trim();
+  if (cleanUrl.startsWith('/proxy') || cleanUrl.startsWith('/api/proxy')) {
+    return cleanUrl;
+  }
+  const isHttp = /^http:\/\//i.test(cleanUrl);
+  if (isHttp || forceProxy) {
+    const headersParam =
+      headers && Object.keys(headers).length > 0
+        ? `&headers=${encodeURIComponent(JSON.stringify(headers))}`
+        : '';
+    return `/api/proxy?url=${encodeURIComponent(cleanUrl)}${headersParam}`;
+  }
   return cleanUrl;
 };
 
@@ -83,7 +109,7 @@ export const secureUrl = (u: string, headers?: Record<string, string>): string =
  * Tente un probe HEAD en HTTPS. Si succès, retourne l'adresse HTTPS directe.
  */
 export async function testHttpsAlternative(httpUrl: string): Promise<{ supported: boolean; url: string }> {
-  if (!httpUrl || !httpUrl.startsWith('http://')) {
+  if (!httpUrl || !/^http:\/\//i.test(httpUrl)) {
     return { supported: true, url: httpUrl };
   }
 

@@ -186,13 +186,14 @@ export class UrlResolver {
     try {
       let text = '';
       try {
-        const response = await fetch(url);
+        const isHttp = /^http:\/\//i.test(url);
+        const response = await fetch(isHttp ? `/api/proxy?url=${encodeURIComponent(url)}` : url);
         if (response.ok) {
           text = await response.text();
         }
       } catch {
-        // Fallback CORS proxy
-        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+        // Fallback through local HTTPS proxy
+        const proxyUrl = `/api/proxy?url=${encodeURIComponent(url)}`;
         const res = await fetch(proxyUrl);
         if (res.ok) {
           text = await res.text();

@@ -32,7 +32,7 @@ import { SUPPORTED_STREAMING_PORTALS } from '../../services/UrlResolver';
 import { DuoPairingModal } from '../duo/DuoPairingModal';
 import { CastModal } from '../common/CastModal';
 import { useCast } from '../../hooks/useCast';
-import { secureUrl, testHttpsAlternative } from '../../services/secureStream';
+import { secureUrl, testHttpsAlternative, proxyIframeUrl } from '../../services/secureStream';
 import { db } from '../../lib/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
@@ -301,7 +301,7 @@ export function VideoPlayer({
       cleanSrc = cleanSrc.split('|')[0].trim();
     }
 
-    if (streamSecurityMode === 'https-direct' && cleanSrc.startsWith('http://')) {
+    if (streamSecurityMode === 'https-direct' && /^http:\/\//i.test(cleanSrc)) {
       return cleanSrc.replace(/^http:\/\//i, 'https://');
     }
     if (streamSecurityMode === 'worker-proxy') {
@@ -709,6 +709,27 @@ export function VideoPlayer({
                 Retour direct
               </button>
             )}
+            <button
+              type="button"
+              onClick={() =>
+                setStreamSecurityMode((prev) => (prev === 'worker-proxy' ? 'auto' : 'worker-proxy'))
+              }
+              className={`px-2.5 py-1.5 rounded-lg border transition text-xs font-semibold flex items-center gap-1.5 ${
+                streamSecurityMode === 'worker-proxy' || /^http:\/\//i.test(effectiveSrc)
+                  ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-300'
+                  : 'glass border-white/10 text-white/80 hover:bg-white/10 hover:text-white'
+              }`}
+              title="Relayer la page et ses flux vidéo HTTP via le proxy HTTPS"
+            >
+              <Lock className="w-3 h-3" />
+              <span className="hidden sm:inline">
+                {/^http:\/\//i.test(effectiveSrc)
+                  ? 'Proxy HTTPS (auto)'
+                  : streamSecurityMode === 'worker-proxy'
+                  ? 'Proxy HTTPS actif'
+                  : 'Proxy HTTPS'}
+              </span>
+            </button>
             <a
               href={src}
               target="_blank"
@@ -728,7 +749,9 @@ export function VideoPlayer({
           <div className="flex items-center gap-2 min-w-0 truncate">
             <span className="text-amber-400 text-xs">💡</span>
             <span className="truncate">
-              Si ce site (ex. Google, YouTube) bloque l'affichage direct dans un cadre, utilisez le bouton ci-dessus pour y accéder instantanément.
+              {/^http:\/\//i.test(effectiveSrc) || streamSecurityMode === 'worker-proxy'
+                ? 'Proxy HTTPS actif : les flux vidéo HTTP internes sont automatiquement chiffrés pour éviter le blocage du navigateur.'
+                : 'Si la vidéo est bloquée (HTTP non chiffré) ou si le site refuse l\'affichage, activez « Proxy HTTPS » ou ouvrez dans un nouvel onglet.'}
             </span>
           </div>
           <a
@@ -773,7 +796,8 @@ export function VideoPlayer({
           </div>
         ) : (
           <iframe
-            src={effectiveSrc}
+            key={`${effectiveSrc}-${streamSecurityMode}`}
+            src={proxyIframeUrl(effectiveSrc, streamSecurityMode === 'worker-proxy', customHeaders)}
             className="w-full flex-1 border-0 min-h-[500px]"
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write; display-capture"
             allowFullScreen

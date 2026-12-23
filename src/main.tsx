@@ -28,9 +28,7 @@ import './index.css';
 if ('serviceWorker' in navigator) {
   const updateSW = registerSW({
     onNeedRefresh() {
-      if (confirm('Nouvelle version de NOVASTREAM disponible. Recharger ?')) {
-        updateSW(true);
-      }
+      updateSW(true);
     },
     onOfflineReady() {
       console.log('Application NOVASTREAM prête pour une utilisation hors-ligne.');

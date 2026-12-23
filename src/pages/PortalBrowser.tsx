@@ -19,10 +19,12 @@ import {
   HelpCircle,
   Shield,
   ShieldCheck,
+  Lock,
   X
 } from 'lucide-react';
 import { useAppStore, type MediaType } from '../store/useAppStore';
 import { DnsHelpModal } from '../components/common/DnsHelpModal';
+import { proxyIframeUrl } from '../services/secureStream';
 
 interface PortalInfo {
   domain: string;
@@ -62,6 +64,7 @@ export function PortalBrowser() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showDnsHelp, setShowDnsHelp] = useState(false);
+  const [proxyHttpsMode, setProxyHttpsMode] = useState(false);
 
   // Sync state if URL query params change
   useEffect(() => {
@@ -74,11 +77,14 @@ export function PortalBrowser() {
 
   const fullUrl = useMemo(() => {
     const raw = currentDomain.trim();
-    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    if (/^https?:\/\//i.test(raw)) {
       return raw;
     }
     return `https://${raw}`;
   }, [currentDomain]);
+
+  const isHttpTarget = /^http:\/\//i.test(fullUrl);
+  const iframeSrc = useMemo(() => proxyIframeUrl(fullUrl, proxyHttpsMode), [fullUrl, proxyHttpsMode]);
 
   const activePortalInfo = useMemo(() => {
     return PORTAL_LIST.find((p) => fullUrl.includes(p.domain)) || {
@@ -257,6 +263,22 @@ export function PortalBrowser() {
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <button
               type="button"
+              onClick={() => setProxyHttpsMode((prev) => !prev)}
+              className={`h-9 px-3 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-medium border whitespace-nowrap ${
+                proxyHttpsMode || isHttpTarget
+                  ? 'bg-emerald-950/60 border-emerald-500/35 text-emerald-300'
+                  : 'bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:text-white hover:bg-white/[0.08]'
+              }`}
+              title="Relayer la page et ses flux vidéo HTTP via le proxy HTTPS serveur"
+            >
+              <Lock className={`w-3.5 h-3.5 ${proxyHttpsMode || isHttpTarget ? 'text-emerald-400' : 'text-zinc-400'}`} />
+              <span className="hidden sm:inline">
+                {isHttpTarget ? 'Proxy (auto)' : proxyHttpsMode ? 'Proxy HTTPS' : 'Proxy'}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={toggleVPN}
               className={`h-9 px-3 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-medium border whitespace-nowrap ${
                 vpnEnabled
@@ -382,23 +404,41 @@ export function PortalBrowser() {
           <div className="flex items-center gap-2 min-w-0 truncate">
             <span className="text-zinc-200 font-mono font-medium shrink-0">{activePortalInfo.domain}</span>
             <span aria-hidden="true" className="text-zinc-700">·</span>
-            <span className="truncate">{activePortalInfo.desc}</span>
+            <span className="truncate">
+              {isHttpTarget || proxyHttpsMode
+                ? 'Proxy HTTPS actif — flux HTTP internes chiffrés automatiquement'
+                : activePortalInfo.desc}
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowDnsHelp(true)}
-            className="text-amber-400 hover:text-amber-300 font-medium flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap"
-          >
-            <AlertTriangle className="w-3.5 h-3.5" />
-            <span>Aide DNS</span>
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            {!isHttpTarget && (
+              <button
+                type="button"
+                onClick={() => setProxyHttpsMode((prev) => !prev)}
+                className={`font-medium flex items-center gap-1 transition-colors whitespace-nowrap ${
+                  proxyHttpsMode ? 'text-emerald-400 hover:text-emerald-300' : 'text-cyan-400 hover:text-cyan-300'
+                }`}
+              >
+                <Lock className="w-3 h-3" />
+                <span>{proxyHttpsMode ? 'Revenir en direct' : 'Flux HTTP bloqué ? Activer Proxy HTTPS'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowDnsHelp(true)}
+              className="text-amber-400 hover:text-amber-300 font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>Aide DNS</span>
+            </button>
+          </div>
         </div>
 
         {/* Full-Feature Web Viewframe */}
         <iframe
           ref={iframeRef}
-          key={fullUrl}
-          src={fullUrl.startsWith('http://') ? `/proxy?url=${encodeURIComponent(fullUrl)}` : fullUrl}
+          key={`${fullUrl}-${proxyHttpsMode ? 'proxy' : 'direct'}`}
+          src={iframeSrc}
           className="w-full flex-1 border-0 bg-black min-h-0"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write; display-capture"
           allowFullScreen
