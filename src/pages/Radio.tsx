@@ -108,52 +108,52 @@ export function RadioPage() {
   };
 
   return (
-    <div className="p-3 sm:p-6 md:p-8 pb-36 md:pb-28 space-y-6 max-w-7xl mx-auto select-none">
+    <div className="px-4 py-6 md:px-8 md:py-8 pb-36 md:pb-28 space-y-6 max-w-7xl mx-auto select-none">
       {/* Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-base sm:text-lg md:text-xl font-black text-white flex items-center gap-2.5">
-            <span className="p-2 rounded-2xl bg-gradient-to-tr from-red-600 via-purple-600 to-indigo-600 shadow-lg shadow-red-950/40">
-              📻
-            </span>
-            <span>Lecteur Audio & Radios 3D</span>
-            <span className="text-xs px-2.5 py-1 rounded-full bg-red-950 text-[#E50914] font-mono font-bold border border-red-500/30">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-baseline gap-3">
+            <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-white">
+              Radios & Audio 3D
+            </h1>
+            <span className="text-sm text-zinc-500 tabular-nums">
               {stations.length} stations
             </span>
-          </h1>
-          <p className="text-white/60 text-xs sm:text-sm mt-1">
-            Écoute continue en arrière-plan, traitement spatial WebAudio et ondes interactives à 60 FPS.
+          </div>
+          <p className="text-zinc-400 text-sm">
+            Écoute en arrière-plan, traitement spatial et visualiseur audio en temps réel.
           </p>
         </div>
 
         {/* Top Action Toolbar */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Toggle Embedded Deck */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={() => setShowEmbeddedDeck(!showEmbeddedDeck)}
-            className="px-3 py-2 rounded-xl bg-purple-950/80 hover:bg-purple-900 text-purple-200 text-xs font-bold flex items-center gap-1.5 transition border border-purple-500/40 shadow-md cursor-pointer active:scale-95 min-h-[40px]"
+            className="h-10 px-3.5 rounded-lg bg-[#0e0e13] hover:bg-[#17171f] text-zinc-200 text-xs font-medium flex items-center gap-2 transition-colors border border-white/[0.08] whitespace-nowrap"
             title={showEmbeddedDeck ? 'Masquer la console audio' : 'Afficher la console audio'}
           >
-            <Sliders className="w-4 h-4 text-purple-300" />
-            <span>{showEmbeddedDeck ? 'Masquer Console' : 'Afficher Console'}</span>
-            {showEmbeddedDeck ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            <Sliders className="w-4 h-4 text-zinc-400" />
+            <span>{showEmbeddedDeck ? 'Masquer console' : 'Console audio'}</span>
+            {showEmbeddedDeck ? <ChevronUp className="w-3.5 h-3.5 text-zinc-400" /> : <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />}
           </button>
 
-          {/* Visualizer Trigger Button */}
           <button
+            type="button"
             onClick={() => setIsVisualizerOpen(true)}
-            className="px-3 py-2 rounded-xl glass hover:bg-white/10 text-white text-xs font-bold flex items-center gap-1.5 transition border border-white/10 hover:border-[#E50914]/50 shadow-sm cursor-pointer min-h-[40px]"
-            title="Lancer le visualiseur d'ondes plein écran"
+            className="h-10 px-3.5 rounded-lg bg-[#0e0e13] hover:bg-[#17171f] text-zinc-200 text-xs font-medium flex items-center gap-2 transition-colors border border-white/[0.08] whitespace-nowrap"
+            title="Lancer le visualiseur plein écran"
           >
-            <Activity className="w-4 h-4 text-[#E50914] animate-pulse" />
+            <Activity className="w-4 h-4 text-[#E50914]" />
             <span className="hidden sm:inline">Visualiseur</span>
           </button>
 
           <VPNBadge compact />
 
           <button
+            type="button"
             onClick={() => setIsAddModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-extrabold flex items-center gap-1.5 transition shadow-md shadow-red-950/50 cursor-pointer min-h-[40px]"
+            className="h-10 px-4 rounded-lg bg-[#E50914] hover:bg-[#F40612] text-white text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>Ajouter</span>
@@ -168,16 +168,16 @@ export function RadioPage() {
         </div>
       )}
 
-      {/* Filter Segmented Control Tabs & Search Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-2">
-        {/* Category Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full no-scrollbar">
+      {/* Filter Tabs & Search Bar */}
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 pt-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
           <button
+            type="button"
             onClick={() => setSelectedCategory('all')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer shrink-0 min-h-[38px] ${
+            className={`h-9 px-3.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors shrink-0 border tabular-nums ${
               selectedCategory === 'all'
-                ? 'bg-red-600 text-white shadow-md shadow-red-950/40'
-                : 'glass text-white/70 hover:text-white'
+                ? 'bg-white text-black border-white font-semibold'
+                : 'bg-[#0e0e13] text-zinc-400 border-white/[0.07] hover:text-white hover:border-white/[0.16]'
             }`}
           >
             Toutes ({stations.length})
@@ -185,11 +185,12 @@ export function RadioPage() {
 
           {favorites.length > 0 && (
             <button
+              type="button"
               onClick={() => setSelectedCategory('favorites')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer shrink-0 min-h-[38px] flex items-center gap-1.5 ${
+              className={`h-9 px-3.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors shrink-0 border flex items-center gap-1.5 tabular-nums ${
                 selectedCategory === 'favorites'
-                  ? 'bg-amber-500 text-black shadow-md'
-                  : 'glass text-amber-300 hover:text-amber-200'
+                  ? 'bg-amber-400 text-black border-amber-400 font-semibold'
+                  : 'bg-[#0e0e13] text-amber-300 border-white/[0.07] hover:border-amber-400/40'
               }`}
             >
               <Heart className="w-3.5 h-3.5 fill-current" />
@@ -200,11 +201,12 @@ export function RadioPage() {
           {categories.map((cat) => (
             <button
               key={cat}
+              type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer shrink-0 min-h-[38px] ${
+              className={`h-9 px-3.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors shrink-0 border ${
                 selectedCategory === cat
-                  ? 'bg-purple-600 text-white shadow-md'
-                  : 'glass text-white/70 hover:text-white'
+                  ? 'bg-white text-black border-white font-semibold'
+                  : 'bg-[#0e0e13] text-zinc-400 border-white/[0.07] hover:text-white hover:border-white/[0.16]'
               }`}
             >
               {cat}
@@ -212,20 +214,21 @@ export function RadioPage() {
           ))}
         </div>
 
-        {/* Search Input Bar */}
-        <div className="relative w-full md:w-72 shrink-0">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 pointer-events-none" />
+        <div className="relative w-full lg:w-72 shrink-0">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher une radio..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl glass border border-white/10 text-white placeholder-white/40 text-xs focus:border-[#E50914] outline-none min-h-[38px]"
+            className="w-full h-9 pl-10 pr-8 rounded-lg bg-[#0e0e13] border border-white/[0.08] text-white placeholder-zinc-500 text-xs focus:border-[#E50914] outline-none transition-colors"
           />
           {search && (
             <button
+              type="button"
               onClick={() => setSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
+              aria-label="Effacer"
             >
               <X className="w-3.5 h-3.5" />
             </button>

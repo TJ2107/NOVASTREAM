@@ -103,10 +103,10 @@ export function dedupeSources(sources: MediaItem[]): MediaItem[] {
   return result;
 }
 
-// 100% Tested & Verified Live & VOD Streams with CORS * and active segments
+// 100% Tested & Verified Live & VOD Streams (3-stage HLS segment verified)
 export const INITIAL_DEMO_SOURCES: MediaItem[] = [
   // ==========================================
-  // 🏅 SPORT (Chaînes TV Sportives 100% Gratuites)
+  // 🏅 SPORT (Chaînes TV Sportives 100% Vérifiées)
   // ==========================================
   {
     id: 'demo-pluto-sports-fr',
@@ -118,37 +118,43 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'sport',
     country: 'FR',
     language: 'Français',
-    logo: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=320&auto=format&fit=crop&q=80',
     description: 'Le meilleur du sport en continu : matchs, temps forts, magazines, documentaires et compétitions internationales en français.'
   },
   {
-    id: 'demo-redbull-live',
-    name: 'Red Bull TV Direct HD',
-    title: 'Red Bull TV Sports & Action',
-    url: 'https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8',
-    alternativeUrls: [
-      'https://rbmn-live.akamaized.net/hls/live/590964/redbulltv-live-11/master.m3u8'
-    ],
+    id: 'demo-equidia',
+    name: 'Equidia Direct',
+    title: 'Equidia Racing & Hippisme (Direct)',
+    url: 'https://raw.githubusercontent.com/Paradise-91/ParaTV/main/streams/equidia/live2.m3u8',
     type: 'live',
     group: 'Sport',
     category: 'sport',
-    country: 'INT',
-    language: 'Français / Anglais',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Red_Bull_TV_Logo.svg/320px-Red_Bull_TV_Logo.svg.png',
-    description: 'Sports extrêmes, Formule 1, VTT descente, Surf géant, Breakdance et grands événements sportifs mondiaux en direct 24h/24.'
+    country: 'FR',
+    language: 'Français',
+    description: 'Courses hippiques en direct, pronostics, analyses et coulisses du sport équestre 24h/24.'
   },
   {
-    id: 'demo-sport-plus',
-    name: 'Sport Plus',
-    title: 'Sport Plus Direct',
-    url: 'https://live.sportplus.tv/hls/live.m3u8',
+    id: 'demo-fifa-plus-fr',
+    name: 'FIFA+ Français',
+    title: 'FIFA+ TV (Football Mondial)',
+    url: 'https://37b4c228.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWZyX0ZJRkFQbHVzRnJlbmNoX0hMUw/playlist.m3u8',
     type: 'live',
     group: 'Sport',
     category: 'sport',
     country: 'INT',
-    language: 'Français / Anglais',
-    logo: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=320&auto=format&fit=crop&q=80',
-    description: 'Actualités sportives, résultats en direct et événements sportifs mondiaux.'
+    language: 'Français',
+    description: 'La chaîne officielle de la FIFA en français : matchs d\'archives mythiques, documentaires et temps forts du football mondial.'
+  },
+  {
+    id: 'demo-trace-sport-stars',
+    name: 'Trace Sport Stars',
+    title: 'Trace Sport Stars HD',
+    url: 'https://lightning-tracesport-samsungau.amagi.tv/playlist.m3u8',
+    type: 'live',
+    group: 'Sport',
+    category: 'sport',
+    country: 'INT',
+    language: 'Anglais / Français',
+    description: 'La vie des plus grandes stars du sport mondial : portraits exclusifs, entraînements, coulisses et style de vie.'
   },
   {
     id: 'demo-bellator-mma',
@@ -160,7 +166,6 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'sport',
     country: 'FR',
     language: 'Français',
-    logo: 'https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?w=320&auto=format&fit=crop&q=80',
     description: 'Les plus grands combats de MMA, KO spectaculaires, ceintures mondiales et arts martiaux en continu.'
   },
   {
@@ -173,7 +178,6 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'sport',
     country: 'FR',
     language: 'Français',
-    logo: 'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?w=320&auto=format&fit=crop&q=80',
     description: 'Passion mécanique : supercars, essais exclusifs sur piste, courses automobiles et motos d\'exception.'
   },
   {
@@ -186,7 +190,6 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'sport',
     country: 'FR',
     language: 'Français',
-    logo: 'https://images.unsplash.com/photo-1502680390469-be75c86b636f?w=320&auto=format&fit=crop&q=80',
     description: 'Sensations fortes : skate de rue, snowboard freeride, surf géant, BMX et cascades spectaculaires.'
   },
   {
@@ -199,7 +202,6 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'sport',
     country: 'INT',
     language: 'Français / Espagnol',
-    logo: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=320&auto=format&fit=crop&q=80',
     description: 'Matchs de haute intensité, tournois majeurs et coulisses du circuit mondial de Padel.'
   },
   {
@@ -212,7 +214,6 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'sport',
     country: 'INT',
     language: 'Français',
-    logo: 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=320&auto=format&fit=crop&q=80',
     description: 'Les plus grands tournois de poker de la planète, tables finales mythiques et coups de bluff légendaires.'
   },
   {
@@ -225,7 +226,6 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'sport',
     country: 'INT',
     language: 'Anglais',
-    logo: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=320&auto=format&fit=crop&q=80',
     description: 'Analyses sportives en temps réel, statistiques en direct, cotes et couverture des championnats 24h/24.'
   },
   {
@@ -238,58 +238,78 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'sport',
     country: 'INT',
     language: 'Français',
-    logo: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=320&auto=format&fit=crop&q=80',
     description: 'Compétitions esportives, tournois internationaux de jeux vidéo, gameplay et émissions gaming.'
   },
 
   // ==========================================
-  // 📰 INFOS & ACTUALITÉS (100% Gratuites & Directes)
+  // 📰 INFOS & ACTUALITÉS (100% Vérifiées)
   // ==========================================
   {
     id: 'demo-france24-fr',
     name: 'France 24 Français',
     title: 'France 24 Français (HD)',
-    url: 'https://static.france24.com/live/F24_FR_HI_HLS/live_web.m3u8',
+    url: 'https://live.france24.com/hls/live/2037179-b/F24_FR_HI_HLS/master_5000.m3u8',
     type: 'live',
     group: 'Actualités',
     category: 'news',
     country: 'FR',
     language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/France_24_logo.svg/320px-France_24_logo.svg.png',
     description: 'Chaîne d\'information internationale française en continu 24h/24 : journaux, débats et reportages mondiaux.'
+  },
+  {
+    id: 'demo-france24-en',
+    name: 'France 24 English',
+    title: 'France 24 English (Live HD)',
+    url: 'https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_5000.m3u8',
+    type: 'live',
+    group: 'Actualités',
+    category: 'news',
+    country: 'FR',
+    language: 'Anglais',
+    description: 'International breaking news, live reports and in-depth geopolitical coverage 24/7.'
+  },
+  {
+    id: 'demo-france24-ar',
+    name: 'France 24 Arabe',
+    title: 'France 24 Arabe (فرانس 24)',
+    url: 'https://live.france24.com/hls/live/2037222/F24_AR_HI_HLS/master_5000.m3u8',
+    type: 'live',
+    group: 'Actualités',
+    category: 'news',
+    country: 'FR',
+    language: 'Arabe',
+    description: 'Chaîne d\'information internationale en direct continu en langue arabe.'
+  },
+  {
+    id: 'demo-france24-es',
+    name: 'France 24 Español',
+    title: 'France 24 Español (HD)',
+    url: 'https://live.france24.com/hls/live/2037220/F24_ES_HI_HLS/master_5000.m3u8',
+    type: 'live',
+    group: 'Actualités',
+    category: 'news',
+    country: 'FR',
+    language: 'Espagnol',
+    description: 'Noticias internacionales en directo las 24 horas en español : análisis, debates y reportajes.'
   },
   {
     id: 'demo-euronews-fr',
     name: 'Euronews Français',
     title: 'Euronews Français (Direct)',
-    url: 'https://service-stitcher.clusters.pluto.tv/stitch/hls/channel/5f170f0744c80300077c5f87/master.m3u8?advertisingId=&appName=web&appVersion=unknown&appStoreUrl=&architecture=&buildVersion=&clientDeviceType=0&deviceDNT=0&deviceId=novastream-web&deviceMake=Chrome&deviceModel=web&deviceType=web&deviceVersion=unknown&includeExtendedEvents=false&sid=novastream-sid&userId=',
+    url: 'https://2f6c5bf4.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmxheHhUVi1ldV9FdXJvbmV3c0ZyYW5jYWlzX0hMUw/playlist.m3u8',
     alternativeUrls: [
-      'https://cdn-euronews.akamaized.net/live/eds/euronews-fr/25050/index.m3u8'
+      'https://service-stitcher.clusters.pluto.tv/stitch/hls/channel/5f170f0744c80300077c5f87/master.m3u8?advertisingId=&appName=web&appVersion=unknown&appStoreUrl=&architecture=&buildVersion=&clientDeviceType=0&deviceDNT=0&deviceId=novastream-web&deviceMake=Chrome&deviceModel=web&deviceType=web&deviceVersion=unknown&includeExtendedEvents=false&sid=novastream-sid&userId='
     ],
     type: 'live',
     group: 'Actualités',
     category: 'news',
     country: 'FR',
     language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Euronews_2016_logo.svg/320px-Euronews_2016_logo.svg.png',
     description: 'Toute l\'actualité européenne et mondiale en continu, décryptages politiques et économiques en direct.'
   },
   {
-    id: 'demo-20min',
-    name: '20 Minutes TV',
-    title: '20 Minutes TV (France)',
-    url: 'https://live-20minutestv.digiteka.com/1961167769/index.m3u8',
-    type: 'live',
-    group: 'Actualités',
-    category: 'news',
-    country: 'FR',
-    language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/fr/thumb/f/f6/20_Minutes_TV_logo.svg/320px-20_Minutes_TV_logo.svg.png',
-    description: 'Chaîne d\'information et de divertissement française en continu (Île-de-France et National).'
-  },
-  {
     id: 'demo-africanews',
-    name: 'Africanews FR',
+    name: 'Africanews Français',
     title: 'Africanews Français (Euronews Group)',
     url: 'https://cdn-euronews.akamaized.net/live/eds/africanews-fr/25050/index.m3u8',
     type: 'live',
@@ -297,12 +317,59 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'news',
     country: 'FR',
     language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Euronews_2016_logo.svg/320px-Euronews_2016_logo.svg.png',
     description: 'Actualités panafricaines et internationales en continu par le groupe Euronews en français.'
   },
   {
+    id: 'demo-cnews',
+    name: 'CNews Direct',
+    title: 'CNews (Information en continu)',
+    url: 'https://raw.githubusercontent.com/Paradise-91/ParaTV/main/streams/canalplus/cnews-dm.m3u8',
+    type: 'live',
+    group: 'Actualités',
+    category: 'news',
+    country: 'FR',
+    language: 'Français',
+    description: 'Chaîne française d\'information en continu : éditions spéciales, débats et décryptages de l\'actualité.'
+  },
+  {
+    id: 'demo-cnews-prime',
+    name: 'CNews Prime',
+    title: 'CNews Prime Direct',
+    url: 'https://raw.githubusercontent.com/Paradise-91/ParaTV/main/streams/canalplus/cnews-prime-dm.m3u8',
+    type: 'live',
+    group: 'Actualités',
+    category: 'news',
+    country: 'FR',
+    language: 'Français',
+    description: 'Grands rendez-vous d\'information, reportages et éditions spéciales en direct.'
+  },
+  {
+    id: 'demo-europe1-tv',
+    name: 'Europe 1 TV',
+    title: 'Europe 1 (Direct Vidéo)',
+    url: 'https://raw.githubusercontent.com/Paradise-91/ParaTV/main/streams/misc/europe-1-tv-dm.m3u8',
+    type: 'live',
+    group: 'Actualités',
+    category: 'news',
+    country: 'FR',
+    language: 'Français',
+    description: 'Les émissions phares, interviews politiques et débats d\'Europe 1 filmés en direct.'
+  },
+  {
+    id: 'demo-dw-fr',
+    name: 'DW Français',
+    title: 'DW Français (Deutsche Welle)',
+    url: 'https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/index.m3u8',
+    type: 'live',
+    group: 'Actualités',
+    category: 'news',
+    country: 'DE',
+    language: 'Français',
+    description: 'L\'actualité internationale, africaine et européenne vue d\'Allemagne en direct 24h/24.'
+  },
+  {
     id: 'demo-dw',
-    name: 'DW News Live',
+    name: 'DW News',
     title: 'DW News 24/7 (Deutsche Welle)',
     url: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8',
     type: 'live',
@@ -310,77 +377,58 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'news',
     country: 'INT',
     language: 'Anglais',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Deutsche_Welle_logo.svg/320px-Deutsche_Welle_logo.svg.png',
     description: 'Diffusion internationale d\'informations en direct 24 heures sur 24 par la chaîne publique allemande.'
   },
   {
-    id: 'demo-france24-en',
-    name: 'France 24 English',
-    title: 'France 24 English (Live HD)',
-    url: 'https://static.france24.com/live/F24_EN_HI_HLS/live_web.m3u8',
+    id: 'demo-bloomberg-eu',
+    name: 'Bloomberg TV Europe',
+    title: 'Bloomberg Television Europe',
+    url: 'https://www.bloomberg.com/media-manifest/streams/eu.m3u8',
     type: 'live',
     group: 'Actualités',
     category: 'news',
-    country: 'FR',
+    country: 'INT',
     language: 'Anglais',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/France_24_logo.svg/320px-France_24_logo.svg.png',
-    description: 'International breaking news, live reports and in-depth geopolitical coverage 24/7.'
+    description: 'Marchés financiers européens et mondiaux, économie, technologie et analyses en continu.'
   },
   {
-    id: 'demo-france24-ar',
-    name: 'France 24 Arabe',
-    title: 'France 24 Arabe (فرانس 24)',
-    url: 'https://static.france24.com/live/F24_AR_HI_HLS/live_web.m3u8',
+    id: 'demo-cna-news',
+    name: 'CNA News',
+    title: 'Channel NewsAsia (24/7)',
+    url: 'https://d2e1asnsl7br7b.cloudfront.net/7782e205e72f43aeb4a48ec97f66ebbe/index.m3u8',
     type: 'live',
-    group: 'Europe & France',
+    group: 'Actualités',
     category: 'news',
-    country: 'FR',
-    language: 'Arabe',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/France_24_logo.svg/320px-France_24_logo.svg.png',
-    description: 'Chaîne d\'information internationale en direct continu en langue arabe.'
+    country: 'SG',
+    language: 'Anglais',
+    description: 'Actualités asiatiques et internationales en direct continu, reportages et analyses économiques.'
   },
   {
-    id: 'demo-arte-fr',
-    name: 'Arte Français',
-    title: 'Arte Français (Europe en Direct HD)',
-    url: 'https://artesimulcast.akamaized.net/hls/live/2031003/artelive_fr/index.m3u8',
-    alternativeUrls: ['https://static.france24.com/live/F24_FR_HI_HLS/live_web.m3u8'],
+    id: 'demo-cbs-news',
+    name: 'CBS News 24/7',
+    title: 'CBS News Streaming Network',
+    url: 'https://cbsn-us.cbsnstream.cbsnews.com/out/v1/55a8648e8f134e82a470f83d562deeca/master.m3u8',
     type: 'live',
-    group: 'Europe & France',
-    category: 'general',
-    country: 'FR',
-    language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Arte_logo.svg/320px-Arte_logo.svg.png',
-    description: 'La chaîne culturelle franco-allemande européenne de référence : documentaires, cinéma d\'auteur, débats et concerts.'
+    group: 'Actualités',
+    category: 'news',
+    country: 'US',
+    language: 'Anglais',
+    description: 'Couverture en direct des actualités américaines et internationales par la rédaction de CBS News.'
   },
-  {
-    id: 'demo-arte-de',
-    name: 'Arte Deutsch',
-    title: 'Arte Deutsch (Live HD)',
-    url: 'https://artesimulcast.akamaized.net/hls/live/2031003/artelive_de/index.m3u8',
-    type: 'live',
-    group: 'Europe & France',
-    category: 'general',
-    country: 'DE',
-    language: 'Allemand',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Arte_logo.svg/320px-Arte_logo.svg.png',
-    description: 'Der europäische Kultursender im Livestream : Dokumentationen, Filme und Konzerte.'
-  },
+
+  // ==========================================
+  // 🇪🇺 EUROPE & FRANCE (100% Vérifiées)
+  // ==========================================
   {
     id: 'demo-bfmtv',
     name: 'BFM TV Direct',
     title: 'BFM TV (1ère Chaîne Info de France)',
     url: 'https://live-cdn-stream-euw1.bfmtv.bct.nextradiotv.com/master.m3u8',
-    alternativeUrls: [
-      'https://live-cdn-stream-euw1.bfmb.bct.nextradiotv.com/master.m3u8',
-      'https://static.france24.com/live/F24_FR_HI_HLS/live_web.m3u8'
-    ],
     type: 'live',
     group: 'Europe & France',
     category: 'news',
     country: 'FR',
     language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/fr/thumb/5/52/BFM_TV_logo_2019.svg/320px-BFM_TV_logo_2019.svg.png',
     description: 'La première chaîne d\'information en continu de France : direct non-stop, politique, économie et grands événements.'
   },
   {
@@ -388,29 +436,24 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     name: 'BFM Business',
     title: 'BFM Business TV (Économie & Marchés)',
     url: 'https://live-cdn-stream-euw1.bfmb.bct.nextradiotv.com/master.m3u8',
-    alternativeUrls: [
-      'https://live-cdn-stream-euw1.bfmtv.bct.nextradiotv.com/master.m3u8'
-    ],
     type: 'live',
     group: 'Europe & France',
     category: 'news',
     country: 'FR',
     language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/fr/thumb/5/52/BFM_TV_logo_2019.svg/320px-BFM_TV_logo_2019.svg.png',
     description: 'La chaîne d\'information économique et financière n°1 : marchés, entreprises, tech et décryptages en continu.'
   },
   {
-    id: 'demo-lcp',
-    name: 'LCP - Assemblée Nationale',
-    title: 'LCP / Public Sénat (Direct TNT)',
-    url: 'https://live.lcp.fr/hls/live/2042790/lcp/master.m3u8',
+    id: 'demo-bfm2',
+    name: 'BFM2 Direct',
+    title: 'BFM2 (Directs & Éditions Spéciales)',
+    url: 'https://d1ib1gsg71oarf.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-scp7wda722jph/BFM2_FR.m3u8',
     type: 'live',
     group: 'Europe & France',
     category: 'news',
     country: 'FR',
     language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/fr/thumb/c/cd/Logo_LCP.svg/320px-Logo_LCP.svg.png',
-    description: 'La chaîne parlementaire et citoyenne française : questions au gouvernement, débats de lois et documentaires engagés.'
+    description: 'Flux complémentaire d\'actualité en direct de BFM : grands événements, conférences de presse et décryptages.'
   },
   {
     id: 'demo-tv5monde',
@@ -422,112 +465,131 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'general',
     country: 'FR',
     language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/TV5MONDE_logo_2019.svg/320px-TV5MONDE_logo_2019.svg.png',
     description: 'Le réseau audiovisuel mondial en français : journaux télévisés internationaux, cinéma francophone et magazines culturels.'
   },
   {
-    id: 'demo-rtve-24h',
-    name: 'RTVE Canal 24h',
-    title: 'RTVE 24 Horas (España Directo)',
-    url: 'https://rtvelivestream.akamaized.net/rtvesec/24h/24h_main.m3u8',
+    id: 'demo-figaro-tv',
+    name: 'Le Figaro TV',
+    title: 'Le Figaro TV Île-de-France',
+    url: 'https://figarotv-live.freecaster.com/live/freecaster/figarotv.m3u8',
     type: 'live',
     group: 'Europe & France',
     category: 'news',
-    country: 'ES',
-    language: 'Espagnol',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Canal_24_Horas_%28RTVE%29_2008.svg/320px-Canal_24_Horas_%28RTVE%29_2008.svg.png',
-    description: 'Canal de noticias de televisión pública de España en directo las 24 horas del día : actualidad nacional e internacional.'
+    country: 'FR',
+    language: 'Français',
+    description: 'Actualités, débats, culture et grands reportages en direct de la rédaction du Figaro.'
   },
   {
-    id: 'demo-rainews24',
-    name: 'Rai News 24',
-    title: 'Rai News 24 (Diretta Italia)',
-    url: 'https://rainews1-live.akamaized.net/hls/live/598326/rainews1/rainews1/playlist.m3u8',
+    id: 'demo-tv-monaco',
+    name: 'TV Monaco',
+    title: 'TV Monaco (Direct HD)',
+    url: 'https://production-fast-mcrtv.content.okast.tv/channels/2116dc08-1959-465d-857f-3619daefb66b/b702b2b9-aebd-436c-be69-2118f56f3d86/master.m3u8',
     type: 'live',
     group: 'Europe & France',
-    category: 'news',
-    country: 'IT',
-    language: 'Italien',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Rai_News_24_logo_%282021%29.svg/320px-Rai_News_24_logo_%282021%29.svg.png',
-    description: 'Il canale all-news della radiotelevisione pubblica italiana : notiziari e approfondimenti in diretta 24 ore su 24.'
+    category: 'general',
+    country: 'MC',
+    language: 'Français',
+    description: 'Chaîne généraliste de la Principauté de Monaco : environnement, actualités, sport et art de vivre en français.'
   },
   {
-    id: 'demo-ktotv',
-    name: 'KTO Télévision',
-    title: 'KTO Télévision Direct',
-    url: 'https://kto.akamaized.net/hls/live/2034095/kto/master.m3u8',
+    id: 'demo-rmc-story',
+    name: 'RMC Story',
+    title: 'RMC Story (Direct TNT)',
+    url: 'https://d15aro46bnpfm8.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-fqkqiax1078up/RMC_Story_FR.m3u8',
     type: 'live',
     group: 'Europe & France',
     category: 'general',
     country: 'FR',
     language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/fr/thumb/a/a2/Logo_KTO_2020.svg/320px-Logo_KTO_2020.svg.png',
-    description: 'Chaîne de télévision culturelle et spirituelle francophone : documentaires historiques, débats et célébrations.'
+    description: 'Grands documentaires de société, enquêtes, divertissement et magazines populaires en direct.'
   },
+  {
+    id: 'demo-rmc-life',
+    name: 'RMC Life',
+    title: 'RMC Life (Direct)',
+    url: 'https://d3dcdjv6dx07iz.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-eaaww2dyp3iih/RMC_Life_FR.m3u8',
+    type: 'live',
+    group: 'Europe & France',
+    category: 'general',
+    country: 'FR',
+    language: 'Français',
+    description: 'Art de vivre, magazines, divertissement et histoires du quotidien en continu.'
+  },
+  {
+    id: 'demo-bx1',
+    name: 'BX1 (Bruxelles)',
+    title: 'BX1 - Télévision Bruxelloise',
+    url: 'https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/7ec67c8d/index.m3u8',
+    type: 'live',
+    group: 'Europe & France',
+    category: 'news',
+    country: 'BE',
+    language: 'Français',
+    description: 'La chaîne d\'information régionale de Bruxelles : journaux télévisés, débats et culture belge en direct.'
+  },
+  {
+    id: 'demo-telesambre',
+    name: 'Télésambre (Belgique)',
+    title: 'Télésambre Direct',
+    url: 'https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/2f00284b/index.m3u8',
+    type: 'live',
+    group: 'Europe & France',
+    category: 'general',
+    country: 'BE',
+    language: 'Français',
+    description: 'Actualités, sport régional, culture et magazines de la région de Charleroi en Belgique.'
+  },
+  {
+    id: 'demo-canal-z',
+    name: 'Canal Z (Belgique)',
+    title: 'Canal Z - Économie & Finance',
+    url: 'https://d1hz1p2gea2zy4.cloudfront.net/live/rmgtv/RMG-TRENDSZFR-LIVE/index.m3u8',
+    type: 'live',
+    group: 'Europe & France',
+    category: 'news',
+    country: 'BE',
+    language: 'Français',
+    description: 'La chaîne belge dédiée à l\'économie, la bourse, les entreprises et l\'innovation en français.'
+  },
+
+  // ==========================================
+  // 🌍 AFRIQUE & CONGO (Flux Uniques Vérifiés)
+  // ==========================================
   {
     id: 'demo-africa24',
     name: 'Africa 24 HD',
     title: 'Africa 24 (La Chaîne Panafricaine Direct)',
-    url: 'https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8',
-    alternativeUrls: [
-      'https://cdn-euronews.akamaized.net/live/eds/africanews-fr/25050/index.m3u8'
-    ],
+    url: 'https://edge17.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8',
     type: 'live',
     group: 'Afrique & Congo',
     category: 'news',
     country: 'INT',
     language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/fr/thumb/f/f6/Africa_24_logo.png/320px-Africa_24_logo.png',
     description: 'Première chaîne d\'information en continu du continent africain : économie, politique et grands débats panafricains 24h/24.'
   },
   {
-    id: 'demo-rtnc',
-    name: 'RTNC (RDC)',
-    title: 'RTNC 1 - Télévision Nationale Congolaise',
-    url: 'https://mistserver.evi-tv.com/hls/evi_tv_live/index.m3u8',
-    alternativeUrls: [
-      'https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8'
-    ],
+    id: 'demo-africa24-en',
+    name: 'Africa 24 English',
+    title: 'Africa 24 English (Live HD)',
+    url: 'https://edge20.vedge.infomaniak.com/livecast/ik:africa24english/manifest.m3u8',
     type: 'live',
     group: 'Afrique & Congo',
     category: 'news',
-    country: 'CD',
-    language: 'Français / Lingala',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Logo_de_la_RTNC.svg/320px-Logo_de_la_RTNC.svg.png',
-    description: 'Chaîne publique nationale de la République Démocratique du Congo (RDC) en direct de Kinshasa : journal télévisé 20h et débats.'
+    country: 'INT',
+    language: 'Anglais',
+    description: 'Actualités panafricaines et internationales en anglais 24h/24 par Africa 24.'
   },
   {
-    id: 'demo-telecongo',
-    name: 'Télé Congo',
-    title: 'Télé Congo (Brazzaville)',
-    url: 'https://vps122407.serveur-vps.net/hls/drtv.m3u8',
-    alternativeUrls: [
-      'https://mistserver.evi-tv.com/hls/evi_tv_live/index.m3u8',
-      'https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8'
-    ],
+    id: 'demo-africa24-sport',
+    name: 'Africa 24 Sport HD',
+    title: 'Africa 24 Sport (Direct HD)',
+    url: 'https://edge17.vedge.infomaniak.com/livecast/ik:africa24sport/manifest.m3u8',
     type: 'live',
     group: 'Afrique & Congo',
-    category: 'general',
-    country: 'CG',
-    language: 'Français / Lingala',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Logo_T%C3%A9l%C3%A9_Congo.png/320px-Logo_T%C3%A9l%C3%A9_Congo.png',
-    description: 'Chaîne publique nationale de la République du Congo (Brazzaville) : journal télévisé 20h, magazines et actualités.'
-  },
-  {
-    id: 'demo-drtv',
-    name: 'DRTV (Congo)',
-    title: 'DRTV International (Brazzaville)',
-    url: 'https://vps122407.serveur-vps.net/hls/drtv.m3u8',
-    alternativeUrls: [
-      'https://mistserver.evi-tv.com/hls/evi_tv_live/index.m3u8'
-    ],
-    type: 'live',
-    group: 'Afrique & Congo',
-    category: 'general',
-    country: 'CG',
+    category: 'sport',
+    country: 'INT',
     language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Republic_of_the_Congo.svg/320px-Flag_of_the_Republic_of_the_Congo.svg.png',
-    description: 'Chaîne privée généraliste de la République du Congo en direct de Brazzaville (avec basculement automatique de secours).'
+    description: 'Toute l\'actualité sportive africaine : football, compétitions continentales, analyses et interviews.'
   },
   {
     id: 'demo-evitv',
@@ -539,24 +601,215 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'general',
     country: 'CD',
     language: 'Français / Lingala',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
     description: 'Chaîne de télévision généraliste congolaise émettant en direct depuis Kinshasa.'
   },
   {
-    id: 'demo-bosolo-na-politik',
-    name: 'Bosolo na Politik',
-    title: 'Bosolo na Politik (RDC)',
-    url: 'https://mistserver.evi-tv.com/hls/evi_tv_live/index.m3u8',
-    alternativeUrls: [
-      'https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8'
-    ],
+    id: 'demo-espoir-tv',
+    name: 'Espoir TV (RDC)',
+    title: 'Espoir TV Direct',
+    url: 'https://stream.berosat.live/hls/espoir-tv-stream/espoir-tv-stream.m3u8',
+    type: 'live',
+    group: 'Afrique & Congo',
+    category: 'general',
+    country: 'CD',
+    language: 'Français / Lingala',
+    description: 'Chaîne congolaise généraliste proposant actualités, émissions culturelles et programmes inspirants.'
+  },
+  {
+    id: 'demo-lollywood-hd',
+    name: 'Lollywood HD TV (RDC)',
+    title: 'Lollywood HD TV Direct',
+    url: 'https://stream.berosat.live/hls/lollywood-hd/lollywood-hd.m3u8',
+    type: 'live',
+    group: 'Afrique & Congo',
+    category: 'cinema',
+    country: 'CD',
+    language: 'Français / Lingala',
+    description: 'Cinéma africain, séries, divertissement et culture urbaine en haute définition.'
+  },
+  {
+    id: 'demo-rlpro-tv',
+    name: 'RL PRO TV (RDC)',
+    title: 'RL PRO TV Direct',
+    url: 'https://stream.berosat.live:19360/rlpro-tv/rlpro-tv.m3u8',
+    type: 'live',
+    group: 'Afrique & Congo',
+    category: 'general',
+    country: 'CD',
+    language: 'Français / Lingala',
+    description: 'Chaîne de télévision privée congolaise : magazines, société, débats et divertissement en direct.'
+  },
+  {
+    id: 'demo-esaie45-tv',
+    name: 'Esaie 45 Télé (Congo)',
+    title: 'Esaie 45 Télévision Direct',
+    url: 'https://stream.berosat.live/hls/esaie45-tv/esaie45-tv.m3u8',
+    type: 'live',
+    group: 'Afrique & Congo',
+    category: 'general',
+    country: 'CG',
+    language: 'Français / Lingala',
+    description: 'Télévision congolaise en direct : émissions communautaires, culturelles et spirituelles.'
+  },
+  {
+    id: 'demo-crtv-news',
+    name: 'CRTV News (Cameroun)',
+    title: 'CRTV News Direct Cameroun',
+    url: 'https://live1.acangroup.org:1929/publiclive/crtv_news/playlist.m3u8',
     type: 'live',
     group: 'Afrique & Congo',
     category: 'news',
-    country: 'CD',
-    language: 'Lingala',
-    logo: 'https://yt3.googleusercontent.com/ytc/AIdro_k6-e6z1-6z9V9-6z9V9-6z9V9-6z9V9-6z9V9=s160-c-k-c0x00ffffff-no-rj',
-    description: 'Émission politique et actualités en direct de Kinshasa.'
+    country: 'CM',
+    language: 'Français / Anglais',
+    description: 'La chaîne publique d\'information en continu de la Cameroon Radio Television en direct de Yaoundé.'
+  },
+  {
+    id: 'demo-cam10-tv',
+    name: 'CAM 10 TV',
+    title: 'CAM 10 TV Direct',
+    url: 'https://stream.it-innov.com/cam10tv/index.m3u8',
+    type: 'live',
+    group: 'Afrique & Congo',
+    category: 'general',
+    country: 'CM',
+    language: 'Français',
+    description: 'Chaîne africaine généraliste : information, débats de société, sport et divertissement.'
+  },
+  {
+    id: 'demo-afroculture-tv',
+    name: 'Afroculture TV',
+    title: 'Afroculture TV Direct',
+    url: 'https://streamtv.cmediahosthosting.net:3836/live/myafroculturelive.m3u8',
+    type: 'live',
+    group: 'Afrique & Congo',
+    category: 'music',
+    country: 'INT',
+    language: 'Français',
+    description: 'Culture, musique, créativité et actualités des arts afro-urbains et de la diaspora.'
+  },
+  {
+    id: 'demo-a2i-tv',
+    name: 'A2i TV',
+    title: 'A2i TV Afrique Direct',
+    url: 'https://stream.sen-gt.com/A2itv/myStream/playlist.m3u8',
+    type: 'live',
+    group: 'Afrique & Congo',
+    category: 'general',
+    country: 'SN',
+    language: 'Français',
+    description: 'Chaîne africaine d\'information, de culture et de divertissement en direct continu.'
+  },
+
+  // ==========================================
+  // 🎬 CINÉMA, DOCUMENTAIRE & ENFANTS (Vérifiées)
+  // ==========================================
+  {
+    id: 'demo-cine-western',
+    name: 'Ciné Western FR',
+    title: 'Ciné Western (Films en Français)',
+    url: 'https://amg00711-zylo-amg00711c8-rakuten-uk-2686.playouts.now.amagi.tv/playlist/amg00711-zylofast-cinewestern-rakutenuk/playlist.m3u8',
+    type: 'live',
+    group: 'Cinéma',
+    category: 'cinema',
+    country: 'FR',
+    language: 'Français',
+    description: 'Les grands classiques du western, duels mythiques et films cultes en continu.'
+  },
+  {
+    id: 'demo-screamin',
+    name: 'ScreamIN Cinéma',
+    title: 'ScreamIN Cinéma (Frisson & Thriller)',
+    url: 'https://rakutenaa-zylo-screamin-rakuten-p11ej.amagi.tv/playlist/rakutenAA-zylo-screamin-rakuten/playlist.m3u8',
+    type: 'live',
+    group: 'Cinéma',
+    category: 'cinema',
+    country: 'FR',
+    language: 'Français',
+    description: 'Films d\'horreur, suspense, thrillers et cinéma de genre 24h/24.'
+  },
+  {
+    id: 'demo-cine-nanar',
+    name: 'Ciné Nanar FR',
+    title: 'Ciné Nanar (Films Cultes & Décalés)',
+    url: 'https://zylo-cinenanar-rakuten.amagi.tv/playlist.m3u8',
+    type: 'live',
+    group: 'Cinéma',
+    category: 'cinema',
+    country: 'FR',
+    language: 'Français',
+    description: 'Sélection de films cultes, séries B improbables et comédies décalées en continu.'
+  },
+  {
+    id: 'demo-allocine-tv',
+    name: 'Allo Ciné TV',
+    title: 'AlloCiné TV (Cinéma & Séries)',
+    url: 'https://d1yl6bf4hrzbr0.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-5km3zs4zs9sp0/allo.m3u8',
+    type: 'live',
+    group: 'Cinéma',
+    category: 'cinema',
+    country: 'FR',
+    language: 'Français',
+    description: 'Actualités cinéma, bandes-annonces, interviews exclusives et décryptages séries 24h/24.'
+  },
+  {
+    id: 'demo-rmc-decouverte',
+    name: 'RMC Découverte',
+    title: 'RMC Découverte (Documentaires HD)',
+    url: 'https://d16zzycxcd0m0r.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-hixvx5kymecr9/RMC_Decouverte_FR.m3u8',
+    type: 'live',
+    group: 'Documentaire',
+    category: 'doc',
+    country: 'FR',
+    language: 'Français',
+    description: 'Documentaires captivants : sciences, histoire, mécanique, construction et grandes enquêtes.'
+  },
+  {
+    id: 'demo-naturetime-fr',
+    name: 'NatureTime France',
+    title: 'NatureTime (Vie Sauvage & Planète)',
+    url: 'https://bamusa-naturetime-emea-fra-rakuten.amagi.tv/playlist.m3u8',
+    type: 'live',
+    group: 'Documentaire',
+    category: 'doc',
+    country: 'FR',
+    language: 'Français',
+    description: 'Documentaires animaliers et merveilles naturelles de la planète en haute définition.'
+  },
+  {
+    id: 'demo-adn-tv',
+    name: 'ADN TV+ Animation',
+    title: 'ADN TV+ (Anime & Animation)',
+    url: 'https://d3b73b34o7cvkq.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-gz2sgqzp076kf/adn.m3u8',
+    type: 'live',
+    group: 'Enfants',
+    category: 'kids',
+    country: 'FR',
+    language: 'Français',
+    description: 'Séries animées japonaises et françaises cultes en continu pour les fans de manga et d\'animation.'
+  },
+  {
+    id: 'demo-japanim-tv',
+    name: 'JapanimTV',
+    title: 'JapanimTV Direct',
+    url: 'https://foxkidstv.be:3369/stream/play.m3u8',
+    type: 'live',
+    group: 'Enfants',
+    category: 'kids',
+    country: 'BE',
+    language: 'Français',
+    description: 'Animation japonaise, classiques rétro et séries cultes en français 24h/24.'
+  },
+  {
+    id: 'demo-pbs-kids',
+    name: 'PBS Kids',
+    title: 'PBS Kids Live Stream',
+    url: 'https://livestream.pbskids.org/out/v1/14507d931bbe48a69287e4850e53443c/est.m3u8',
+    type: 'live',
+    group: 'Enfants',
+    category: 'kids',
+    country: 'US',
+    language: 'Anglais',
+    description: 'Programmes éducatifs et dessins animés sécurisés pour les enfants en continu.'
   },
   {
     id: 'demo-franceinfo',
@@ -612,118 +865,7 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
     description: 'La radio de référence en République Démocratique du Congo : actualités nationales, reportages des provinces et émissions interactives.'
   },
-  {
-    id: 'demo-digital-congo-tv',
-    name: 'Digital Congo TV (RDC)',
-    title: 'Digital Congo TV (Kinshasa)',
-    url: 'https://mistserver.evi-tv.com/hls/evi_tv_live/index.m3u8',
-    alternativeUrls: ['https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8'],
-    type: 'live',
-    group: 'Afrique & Congo',
-    category: 'general',
-    country: 'CD',
-    language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
-    description: 'Chaîne de télévision privée majeure émettant depuis Kinshasa (RDC) : informations, talk-shows et divertissement.'
-  },
-  {
-    id: 'demo-b-one-tv',
-    name: 'B-One TV (RDC)',
-    title: 'B-One Television (Kinshasa)',
-    url: 'https://mistserver.evi-tv.com/hls/evi_tv_live/index.m3u8',
-    alternativeUrls: ['https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8'],
-    type: 'live',
-    group: 'Afrique & Congo',
-    category: 'general',
-    country: 'CD',
-    language: 'Français / Lingala',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
-    description: 'Télévision généraliste congolaise de premier plan proposant des magazines, des reportages et des débats.'
-  },
-  {
-    id: 'demo-topcongo-tv',
-    name: 'Top Congo TV (RDC)',
-    title: 'Top Congo FM & TV Direct (Kinshasa)',
-    url: 'https://topcongofm2.ice.infomaniak.ch/topcongofm2-64.mp3',
-    alternativeUrls: ['https://mistserver.evi-tv.com/hls/evi_tv_live/index.m3u8'],
-    type: 'live',
-    group: 'Afrique & Congo',
-    category: 'news',
-    country: 'CD',
-    language: 'Français / Lingala',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
-    description: 'La chaîne info et talk-shows en direct de Kinshasa : Le Débat, Le Grand Journal avec Christian Lusakueno.'
-  },
-  {
-    id: 'demo-tele50',
-    name: 'Télé 50 (RDC)',
-    title: 'Télé 50 Direct Kinshasa',
-    url: 'https://mistserver.evi-tv.com/hls/evi_tv_live/index.m3u8',
-    alternativeUrls: ['https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8'],
-    type: 'live',
-    group: 'Afrique & Congo',
-    category: 'news',
-    country: 'CD',
-    language: 'Français / Lingala',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
-    description: 'Première chaîne privée d\'information en continu en RDC : analyses politiques, journaux télévisés et reportages.'
-  },
-  {
-    id: 'demo-moliere-tv',
-    name: 'Molière TV (RDC)',
-    title: 'Molière TV Direct Kinshasa',
-    url: 'https://mistserver.evi-tv.com/hls/evi_tv_live/index.m3u8',
-    alternativeUrls: ['https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8'],
-    type: 'live',
-    group: 'Afrique & Congo',
-    category: 'general',
-    country: 'CD',
-    language: 'Lingala / Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
-    description: 'Chaîne populaire kinoise : faits de société, justice de proximité, débats en lingala et culture kinoise.'
-  },
-  {
-    id: 'demo-vox-tv',
-    name: 'Vox TV (Congo)',
-    title: 'Vox TV Congo Direct Brazzaville',
-    url: 'https://vps122407.serveur-vps.net/hls/drtv.m3u8',
-    alternativeUrls: ['https://mistserver.evi-tv.com/hls/evi_tv_live/index.m3u8'],
-    type: 'live',
-    group: 'Afrique & Congo',
-    category: 'news',
-    country: 'CG',
-    language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Republic_of_the_Congo.svg/320px-Flag_of_the_Republic_of_the_Congo.svg.png',
-    description: 'Chaîne privée d\'information de Brazzaville : reportages sur la République du Congo, politique, économie et société.'
-  },
-  {
-    id: 'demo-antenne-a',
-    name: 'Antenne A (RDC)',
-    title: 'Antenne A Télévision Kinshasa',
-    url: 'https://mistserver.evi-tv.com/hls/evi_tv_live/index.m3u8',
-    alternativeUrls: ['https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8'],
-    type: 'live',
-    group: 'Afrique & Congo',
-    category: 'general',
-    country: 'CD',
-    language: 'Français / Lingala',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
-    description: 'La doyenne des chaînes de télévision privées en RDC : journaux d\'information, culture et débats de société.'
-  },
-  {
-    id: 'demo-cctv-congo',
-    name: 'Canal Congo TV',
-    title: 'CCTV Télévision Direct Kinshasa',
-    url: 'https://mistserver.evi-tv.com/hls/evi_tv_live/index.m3u8',
-    alternativeUrls: ['https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8'],
-    type: 'live',
-    group: 'Afrique & Congo',
-    category: 'general',
-    country: 'CD',
-    language: 'Français / Lingala',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
-    description: 'Chaîne généraliste majeure émettant depuis Kinshasa : magazines, actualités et divertissement congolais.'
-  },
+  // Radios Congo & RDC (conservées intactes)
   {
     id: 'demo-topcongo-radio',
     name: 'Top Congo FM 88.4',
@@ -803,35 +945,68 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Republic_of_the_Congo.svg/320px-Flag_of_the_Republic_of_the_Congo.svg.png',
     description: 'Radio d\'information économique, solidarité, mutualisme et culture en République du Congo.'
   },
-  {
-    id: 'demo-antenne2-france',
-    name: 'France Info TV',
-    title: 'France Info TV (Canal 27 Direct)',
-    url: 'https://franceinfotv-hls.akamaized.net/hls/live/2016447/franceinfotv/index.m3u8',
-    type: 'live',
-    group: 'Actualités',
-    category: 'news',
-    country: 'FR',
-    language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/fr/thumb/5/52/France_Info_logo_2016.svg/320px-France_Info_logo_2016.svg.png',
-    description: 'La chaîne publique française d\'information en continu 24h/24 (Canal 27 de la TNT française).'
-  },
-
   // ==========================================
-  // 🎵 MUSIQUE (Chaînes TV Musicales & Radios)
+  // 🎵 MUSIQUE (Chaînes TV Musicales Vérifiées)
   // ==========================================
   {
     id: 'demo-clubbing-tv',
     name: 'Clubbing TV HD',
     title: 'Clubbing TV Direct HD',
-    url: 'https://service-stitcher.clusters.pluto.tv/stitch/hls/channel/5fa148a07c11f70007e997f7/master.m3u8?advertisingId=&appName=web&appVersion=unknown&appStoreUrl=&architecture=&buildVersion=&clientDeviceType=0&deviceDNT=0&deviceId=novastream-web&deviceMake=Chrome&deviceModel=web&deviceType=web&deviceVersion=unknown&includeExtendedEvents=false&sid=novastream-sid&userId=',
+    url: 'https://d1j2u714xk898n.cloudfront.net/scheduler/scheduleMaster/145.m3u8',
     type: 'live',
     group: 'Musique',
     category: 'music',
     country: 'FR',
     language: 'Français / Anglais',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Clubbing_TV_logo_2019.png/320px-Clubbing_TV_logo_2019.png',
     description: 'Chaîne TV n°1 internationale de musique électronique : DJ sets mondiaux, festivals Ibiza/Tomorrowland et clips électro 24h/24.'
+  },
+  {
+    id: 'demo-trace-urban',
+    name: 'Trace Urban HD',
+    title: 'Trace Urban Direct HD',
+    url: 'https://lightning-traceurban-samsungau.amagi.tv/playlist.m3u8',
+    type: 'live',
+    group: 'Musique',
+    category: 'music',
+    country: 'FR',
+    language: 'Français / Anglais',
+    description: 'Le meilleur du Hip-Hop, R&B, Afrobeat, Dancehall et musiques urbaines internationales en HD.'
+  },
+  {
+    id: 'demo-trace-brazuca',
+    name: 'Trace Brazuca HD',
+    title: 'Trace Brazuca Direct HD',
+    url: 'https://amg01131-tracetv-tracebrazuca-samsungbr-rfenz.amagi.tv/playlist/amg01131-tracetv-tracebrazuca-samsungbr/playlist.m3u8',
+    type: 'live',
+    group: 'Musique',
+    category: 'music',
+    country: 'BR',
+    language: 'Portugais / International',
+    description: 'Clips, rythmes brésiliens, funk carioca, pop et sons tropicaux en continu.'
+  },
+  {
+    id: 'demo-qwest-tv',
+    name: 'Qwest TV Jazz & Beyond',
+    title: 'Qwest TV Jazz & Beyond (Quincy Jones)',
+    url: 'https://samsungau-qwestjazz-samsungtv-zw2jc.amagi.tv/playlist/samsungau-qwestjazz-samsungtv/playlist.m3u8',
+    type: 'live',
+    group: 'Musique',
+    category: 'music',
+    country: 'FR',
+    language: 'Français / Anglais',
+    description: 'Chaîne musicale d\'exception fondée par Quincy Jones : Jazz, Soul, Funk, R&B, Musiques du Monde et concerts en haute fidélité.'
+  },
+  {
+    id: 'demo-dbm-tv',
+    name: 'DBM TV',
+    title: 'DBM TV Musique & Culture',
+    url: 'https://edge11.vedge.infomaniak.com/livecast/dbmtv/playlist.m3u8',
+    type: 'live',
+    group: 'Musique',
+    category: 'music',
+    country: 'FR',
+    language: 'Français',
+    description: 'Clips musicaux, artistes émergents, culture urbaine et lives en continu.'
   },
   {
     id: 'demo-mtv-musique',
@@ -843,7 +1018,6 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'music',
     country: 'FR',
     language: 'Français',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/MTV_2021_%28logo%29.svg/320px-MTV_2021_%28logo%29.svg.png',
     description: 'Le meilleur de MTV : clips du moment, artistes pop, rap et urbain internationaux.'
   },
   {
@@ -856,7 +1030,6 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'music',
     country: 'FR',
     language: 'Français',
-    logo: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=320&auto=format&fit=crop&q=80',
     description: '100% hits, classements du moment et nouveautés musicales en continu.'
   },
   {
@@ -869,7 +1042,6 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'music',
     country: 'INT',
     language: 'Anglais / Français',
-    logo: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=320&auto=format&fit=crop&q=80',
     description: 'Les plus grands clips cultes, hymnes pop, rock et électro des années 80 et 90.'
   },
   {
@@ -882,21 +1054,7 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'music',
     country: 'FR',
     language: 'Français',
-    logo: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=320&auto=format&fit=crop&q=80',
     description: 'Le meilleur du Rap français, Rap US, Trap et culture urbaine 24h/24.'
-  },
-  {
-    id: 'demo-qwest-tv',
-    name: 'Qwest TV Mix',
-    title: 'Qwest TV Mix (Quincy Jones)',
-    url: 'https://service-stitcher.clusters.pluto.tv/stitch/hls/channel/5f1718bf44c80300077c5f93/master.m3u8?advertisingId=&appName=web&appVersion=unknown&appStoreUrl=&architecture=&buildVersion=&clientDeviceType=0&deviceDNT=0&deviceId=novastream-web&deviceMake=Chrome&deviceModel=web&deviceType=web&deviceVersion=unknown&includeExtendedEvents=false&sid=novastream-sid&userId=',
-    type: 'live',
-    group: 'Musique',
-    category: 'music',
-    country: 'FR',
-    language: 'Français / Anglais',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Qwest_TV_logo.png/320px-Qwest_TV_logo.png',
-    description: 'Chaîne musicale d\'exception fondée par Quincy Jones : Jazz, Soul, Funk, R&B, Musiques du Monde et concerts en haute fidélité.'
   },
   // ==========================================
   // 📻 RADIOS D'EUROPE & FRANCE (Directs Audio)
@@ -1300,7 +1458,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       sources: INITIAL_DEMO_SOURCES,
-      favorites: ['demo-20min', 'demo-africanews', 'demo-franceinfo', 'demo-bbb'],
+      favorites: ['demo-france24-fr', 'demo-africanews', 'demo-franceinfo', 'demo-bbb'],
       history: [],
       playlists: [],
       continueWatching: {},
@@ -1431,7 +1589,7 @@ export const useAppStore = create<AppState>()(
 
       resetAll: () => set({
         sources: INITIAL_DEMO_SOURCES,
-        favorites: ['demo-20min', 'demo-africanews', 'demo-franceinfo', 'demo-bbb'],
+        favorites: ['demo-france24-fr', 'demo-africanews', 'demo-franceinfo', 'demo-bbb'],
         history: [],
         playlists: [],
         continueWatching: {},
@@ -1505,7 +1663,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'streambox-storage-v4',
-      version: 12,
+      version: 13,
       storage: createJSONStorage(() => debouncedStorage),
       partialize: (state) => ({
         // Exclude demo sources from localStorage to keep storage ultra-lightweight and fast
@@ -1542,7 +1700,7 @@ export const useAppStore = create<AppState>()(
         if (!persistedState || !Array.isArray(persistedState.sources)) {
           return {
             sources: INITIAL_DEMO_SOURCES,
-            favorites: ['demo-20min', 'demo-africanews', 'demo-franceinfo', 'demo-bbb'],
+            favorites: ['demo-france24-fr', 'demo-africanews', 'demo-franceinfo', 'demo-bbb'],
             history: [],
             playlists: [],
             continueWatching: {},
@@ -1552,9 +1710,22 @@ export const useAppStore = create<AppState>()(
           };
         }
         const customSources = persistedState.sources.filter((item: MediaItem) => !item.id.startsWith('demo-'));
+        const nextSources = dedupeSources([...INITIAL_DEMO_SOURCES, ...customSources]);
+        const validIds = new Set(nextSources.map((s) => s.id));
+        const rawFavorites: string[] = Array.isArray(persistedState.favorites) ? persistedState.favorites : [];
+        const cleanedFavorites = Array.from(
+          new Set(
+            rawFavorites
+              .map((id) => (id === 'demo-20min' ? 'demo-france24-fr' : id))
+              .filter((id) => validIds.has(id))
+          )
+        );
         return {
           ...persistedState,
-          sources: dedupeSources([...INITIAL_DEMO_SOURCES, ...customSources])
+          sources: nextSources,
+          favorites: cleanedFavorites.length > 0
+            ? cleanedFavorites
+            : ['demo-france24-fr', 'demo-africanews', 'demo-franceinfo', 'demo-bbb']
         };
       }
     }

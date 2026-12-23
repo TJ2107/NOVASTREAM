@@ -188,60 +188,65 @@ export function PortalBrowser() {
         <button
           type="button"
           onClick={() => setIsTopBarRetracted(false)}
-          className="absolute top-2 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-cyan-600/90 hover:bg-cyan-500 text-white text-[10px] font-bold shadow-lg border border-cyan-400/50 flex items-center gap-1.5 transition cursor-pointer animate-bounce"
-          title="Afficher la barre d'adresse et le header"
+          className="absolute top-3 left-1/2 -translate-x-1/2 z-30 h-9 px-4 rounded-lg bg-[#121218]/95 hover:bg-[#1c1c24] text-white text-xs font-medium shadow-lg border border-white/15 flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap backdrop-blur-md"
+          title="Afficher la barre d'adresse"
         >
-          <span>▼ Afficher la barre d'adresse & le header</span>
+          <span>Afficher la barre d'adresse</span>
         </button>
       )}
 
       {/* Top Browser Command Bar (Retractable upwards) */}
-      <div className={`glass-strong border-b border-purple-500/20 px-3 py-2.5 flex flex-col gap-2 z-20 shadow-xl flex-shrink-0 transition-all duration-300 ease-in-out ${
-        isTopBarRetracted ? '-translate-y-full opacity-0 pointer-events-none h-0 py-0 overflow-hidden border-0' : 'translate-y-0 opacity-100'
-      }`}>
+      <div
+        className={`bg-[#09090d] border-b border-white/[0.08] px-3.5 py-2.5 flex flex-col gap-2.5 z-20 flex-shrink-0 transition-all duration-200 ease-out ${
+          isTopBarRetracted
+            ? '-translate-y-full opacity-0 pointer-events-none h-0 py-0 overflow-hidden border-0'
+            : 'translate-y-0 opacity-100'
+        }`}
+      >
         <div className="flex items-center justify-between gap-2.5">
-          {/* Brand & History Controls */}
+          {/* History & Back Controls */}
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <button
+              type="button"
               onClick={() => navigate('/')}
-              className="p-2 rounded-xl glass hover:bg-white/10 text-white/80 hover:text-white transition"
+              className="h-9 w-9 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 hover:text-white transition-colors flex items-center justify-center"
               title="Retour à l'accueil"
+              aria-label="Retour à l'accueil"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
 
             <button
+              type="button"
               onClick={handleReload}
-              className={`p-2 rounded-xl glass hover:bg-white/10 text-white/80 hover:text-white transition ${
-                isLoading ? 'animate-spin text-cyan-400' : ''
+              className={`h-9 w-9 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 hover:text-white transition-colors flex items-center justify-center ${
+                isLoading ? 'text-[#E50914]' : ''
               }`}
               title="Recharger le portail"
+              aria-label="Recharger le portail"
             >
-              <RotateCw className="w-4 h-4" />
+              <RotateCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
             </button>
 
-            <div className="hidden lg:flex items-center gap-2 pl-2 border-l border-white/10">
-              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
-              <span className="font-extrabold text-xs tracking-wider text-white font-mono">
-                NAVIGATEUR PORTAILS
-              </span>
-            </div>
+            <span className="hidden lg:inline-block pl-2 text-xs font-display font-semibold text-zinc-300 whitespace-nowrap">
+              Navigateur
+            </span>
           </div>
 
           {/* Interactive URL Input Bar */}
           <form onSubmit={handleUrlSubmit} className="flex-1 max-w-2xl relative">
             <div className="relative flex items-center">
-              <Globe className="absolute left-3 w-4 h-4 text-cyan-400 pointer-events-none" />
+              <Globe className="absolute left-3 w-4 h-4 text-zinc-500 pointer-events-none" />
               <input
                 type="text"
                 value={inputUrl}
                 onChange={(e) => setInputUrl(e.target.value)}
-                placeholder="Entrez une URL (ex: google.com, wikipedia.org, etc.)"
-                className="w-full pl-9 pr-24 py-2 rounded-xl bg-black/50 border border-purple-500/30 text-white placeholder-white/30 text-xs md:text-sm font-mono focus:border-cyan-400 outline-none transition shadow-inner"
+                placeholder="Entrez une URL (ex: voltop.net, vavoo.top...)"
+                className="w-full h-9 pl-9 pr-20 rounded-lg bg-[#121218] border border-white/[0.1] text-white placeholder-zinc-500 text-xs md:text-sm font-mono focus:border-[#E50914] outline-none transition-colors"
               />
               <button
                 type="submit"
-                className="absolute right-1.5 px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold transition"
+                className="absolute right-1 h-7 px-3 rounded-md bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-semibold transition-colors"
               >
                 Aller
               </button>
@@ -250,35 +255,38 @@ export function PortalBrowser() {
 
           {/* Action buttons */}
           <div className="flex items-center gap-1.5 flex-shrink-0">
-            {/* 1-Tap Swiss VPN Shield Button */}
             <button
+              type="button"
               onClick={toggleVPN}
-              className={`px-2.5 py-1.5 rounded-xl transition flex items-center gap-1.5 text-xs font-semibold border ${
+              className={`h-9 px-3 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-medium border whitespace-nowrap ${
                 vpnEnabled
-                  ? 'bg-emerald-950/80 border-emerald-500/40 text-emerald-300 shadow-sm'
-                  : 'glass border-white/10 text-white/60 hover:text-white'
+                  ? 'bg-emerald-950/60 border-emerald-500/35 text-emerald-300'
+                  : 'bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:text-white hover:bg-white/[0.08]'
               }`}
-              title="« Un tap, et votre connexion est chiffrée : au café, à l'hôtel, dans le train. Changez de pays, passez les blocages. Serveurs suisses, pas de logs, pas de bridage. »"
+              title="Activer ou désactiver le bouclier VPN Suisse"
             >
-              <Shield className={`w-3.5 h-3.5 ${vpnEnabled ? 'text-emerald-400' : 'text-white/50'}`} />
+              <Shield className={`w-3.5 h-3.5 ${vpnEnabled ? 'text-emerald-400' : 'text-zinc-400'}`} />
               <span className="hidden sm:inline">
-                {vpnEnabled ? `${vpnServer.flag} VPN Chiffré` : '1-Tap VPN'}
+                {vpnEnabled ? `${vpnServer.flag} VPN` : 'VPN'}
               </span>
             </button>
 
             <button
+              type="button"
               onClick={handleAddPack}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-md transition"
-              title="Installer ce domaine dans toutes les 4 catégories"
+              className="hidden sm:flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-white text-xs font-medium transition-colors whitespace-nowrap"
+              title="Installer ce domaine dans les 4 catégories"
             >
-              <Layers className="w-3.5 h-3.5" />
-              <span>Pack Complet</span>
+              <Layers className="w-3.5 h-3.5 text-zinc-300" />
+              <span>Ajouter pack</span>
             </button>
 
             <button
+              type="button"
               onClick={handleFullscreen}
-              className="p-2 rounded-xl glass hover:bg-white/10 text-white/80 hover:text-white transition"
+              className="h-9 w-9 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 hover:text-white transition-colors flex items-center justify-center"
               title="Plein écran"
+              aria-label="Plein écran"
             >
               <Maximize2 className="w-4 h-4" />
             </button>
@@ -287,31 +295,32 @@ export function PortalBrowser() {
               href={fullUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 rounded-xl glass hover:bg-white/10 text-cyan-400 hover:text-cyan-300 transition"
-              title="Ouvrir dans un nouvel onglet externe"
+              className="h-9 w-9 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 hover:text-white transition-colors flex items-center justify-center"
+              title="Ouvrir dans un nouvel onglet"
+              aria-label="Ouvrir dans un nouvel onglet"
             >
               <ExternalLink className="w-4 h-4" />
             </a>
           </div>
         </div>
 
-        {/* 2nd Row: Quick Domain Switchers + 4 Categories Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/5">
-          {/* Quick Domain Pills */}
-          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5">
-            <span className="text-[10px] font-mono text-white/40 uppercase tracking-wider mr-1 hidden sm:inline">
-              Miroirs :
+        {/* 2nd Row: Quick Domain Switchers + Category Shortcuts */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
+            <span className="text-xs text-zinc-500 mr-1 hidden sm:inline shrink-0">
+              Miroirs
             </span>
             {PORTAL_LIST.map((p) => {
               const isActive = fullUrl.includes(p.domain);
               return (
                 <button
                   key={p.domain}
+                  type="button"
                   onClick={() => handleNavigateDomain(p.domain, activeCategory)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-all whitespace-nowrap border ${
+                  className={`h-7 px-2.5 rounded-md text-xs font-mono font-medium transition-colors whitespace-nowrap border shrink-0 ${
                     isActive
-                      ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-md shadow-cyan-900/30 font-bold scale-105'
-                      : 'glass hover:bg-white/10 text-white/70 hover:text-white border-white/5'
+                      ? 'bg-white text-black border-white font-semibold'
+                      : 'bg-white/[0.03] hover:bg-white/[0.08] text-zinc-400 hover:text-white border-white/[0.07]'
                   }`}
                   title={`${p.name} (${p.domain})`}
                 >
@@ -321,56 +330,35 @@ export function PortalBrowser() {
             })}
           </div>
 
-          {/* 4 Multi-dimensional Categories Router */}
-          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5">
-            <span className="text-[10px] font-mono text-white/40 uppercase tracking-wider mr-1 hidden md:inline">
-              Diffuser vers :
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
+            <span className="text-xs text-zinc-500 mr-1 hidden md:inline shrink-0">
+              Ouvrir dans
             </span>
-
-            <button
-              onClick={() => handleSendToApp('live')}
-              className="px-2.5 py-1 rounded-lg glass hover:bg-purple-600/40 border border-purple-500/30 text-purple-200 text-xs font-medium flex items-center gap-1 transition"
-              title="Ouvrir dans le lecteur TV en direct"
-            >
-              <Tv className="w-3.5 h-3.5 text-purple-400" />
-              <span>TV</span>
-            </button>
-
-            <button
-              onClick={() => handleSendToApp('movie')}
-              className="px-2.5 py-1 rounded-lg glass hover:bg-cyan-600/40 border border-cyan-500/30 text-cyan-200 text-xs font-medium flex items-center gap-1 transition"
-              title="Ouvrir dans le lecteur Films"
-            >
-              <Film className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Films</span>
-            </button>
-
-            <button
-              onClick={() => handleSendToApp('series')}
-              className="px-2.5 py-1 rounded-lg glass hover:bg-indigo-600/40 border border-indigo-500/30 text-indigo-200 text-xs font-medium flex items-center gap-1 transition"
-              title="Ouvrir dans le catalogue Séries"
-            >
-              <Tv2 className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Séries</span>
-            </button>
-
-            <button
-              onClick={() => handleSendToApp('radio')}
-              className="px-2.5 py-1 rounded-lg glass hover:bg-amber-600/40 border border-amber-500/30 text-amber-200 text-xs font-medium flex items-center gap-1 transition"
-              title="Ouvrir dans la section Radios"
-            >
-              <Radio className="w-3.5 h-3.5 text-amber-400" />
-              <span>Radios</span>
-            </button>
+            {[
+              { type: 'live' as MediaType, icon: Tv, label: 'TV' },
+              { type: 'movie' as MediaType, icon: Film, label: 'Films' },
+              { type: 'series' as MediaType, icon: Tv2, label: 'Séries' },
+              { type: 'radio' as MediaType, icon: Radio, label: 'Radios' }
+            ].map(({ type, icon: Icon, label }) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => handleSendToApp(type)}
+                className="h-7 px-2.5 rounded-md bg-white/[0.03] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 hover:text-white text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Icon className="w-3.5 h-3.5 text-zinc-400" />
+                <span>{label}</span>
+              </button>
+            ))}
           </div>
         </div>
       </div>
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="absolute top-24 right-4 z-40 p-3 rounded-xl glass-strong border border-emerald-500/50 text-emerald-300 text-xs flex items-center gap-2 shadow-2xl animate-fade-in">
+        <div className="absolute top-24 right-4 z-40 px-4 py-2.5 rounded-xl bg-[#0e0e13] border border-emerald-500/40 text-emerald-300 text-xs flex items-center gap-2 shadow-xl animate-fade-in">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-          <span className="font-semibold">{toastMessage}</span>
+          <span className="font-medium">{toastMessage}</span>
         </div>
       )}
 
@@ -385,30 +373,28 @@ export function PortalBrowser() {
 
       {/* Main Interactive Browser Viewport */}
       <div className="flex-1 w-full h-full relative bg-black flex flex-col overflow-hidden">
-        {/* Loading Indicator */}
         {isLoading && (
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-purple-500 via-cyan-400 to-indigo-500 animate-pulse z-30" />
+          <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#E50914] z-30" />
         )}
 
-        {/* Portal Information Hint Bar */}
-        <div className="bg-[#09091e] px-4 py-1.5 flex items-center justify-between text-[11px] border-b border-white/5 text-white/60">
+        {/* Compact Portal Status Line */}
+        <div className="bg-[#0c0c10] px-4 py-1.5 flex items-center justify-between gap-3 text-xs border-b border-white/[0.06] text-zinc-400">
           <div className="flex items-center gap-2 min-w-0 truncate">
-            <span className="text-cyan-400 font-mono font-bold">{activePortalInfo.domain}</span>
-            <span>—</span>
+            <span className="text-zinc-200 font-mono font-medium shrink-0">{activePortalInfo.domain}</span>
+            <span aria-hidden="true" className="text-zinc-700">·</span>
             <span className="truncate">{activePortalInfo.desc}</span>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              onClick={() => setShowDnsHelp(true)}
-              className="text-amber-400 hover:text-amber-300 font-mono flex items-center gap-1 transition"
-            >
-              <AlertTriangle className="w-3 h-3" />
-              <span>Erreur IP ? Voir l'aide DNS</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowDnsHelp(true)}
+            className="text-amber-400 hover:text-amber-300 font-medium flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap"
+          >
+            <AlertTriangle className="w-3.5 h-3.5" />
+            <span>Aide DNS</span>
+          </button>
         </div>
 
-        {/* Full-Feature Web Viewframe (Always proxied through /proxy to completely bypass Mixed Content blocks) */}
+        {/* Full-Feature Web Viewframe */}
         <iframe
           ref={iframeRef}
           key={fullUrl}

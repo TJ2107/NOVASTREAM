@@ -121,57 +121,67 @@ export function Movies() {
   }
 
   return (
-    <div className="p-4 md:p-8 pb-28 md:pb-12 space-y-4 md:space-y-6 max-w-7xl mx-auto">
+    <div className="px-4 py-6 md:px-8 md:py-8 pb-28 md:pb-14 space-y-6 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-base sm:text-lg md:text-xl font-black text-white flex items-center gap-2.5">
-            <span>🎬 Films</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-cyan-600/20 text-cyan-400 font-mono border border-cyan-500/30">
-              {movies.length}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-baseline gap-3">
+            <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-white">
+              Films VOD
+            </h1>
+            <span className="text-sm text-zinc-500 tabular-nums">
+              {movies.length} titres
             </span>
-          </h1>
+          </div>
+          <p className="text-zinc-400 text-sm">
+            Catalogue cinéma à la demande et reprise automatique de lecture.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 md:w-80">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="relative flex-1 sm:flex-initial sm:w-72">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher..."
-              className="w-full pl-10 pr-4 py-2 rounded-xl glass-strong border border-white/10 text-white placeholder-white/40 text-xs md:text-sm focus:border-cyan-500 outline-none"
+              placeholder="Rechercher un film..."
+              className="w-full h-10 pl-10 pr-4 rounded-lg bg-[#0e0e13] border border-white/[0.08] text-white placeholder-zinc-500 text-sm focus:border-[#E50914] outline-none transition-colors"
             />
           </div>
 
           <VPNBadge compact />
 
           <button
+            type="button"
             onClick={() => setIsAddModalOpen(true)}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs md:text-sm font-semibold flex items-center gap-2 transition flex-shrink-0 shadow-lg shadow-purple-900/30"
+            className="h-10 px-4 rounded-lg bg-[#E50914] hover:bg-[#F40612] text-white text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
-            <span>Ajout</span>
+            <span>Ajouter</span>
           </button>
         </div>
       </div>
 
       {/* Grid */}
       {filteredMovies.length === 0 ? (
-        <div className="text-center py-20 glass-strong rounded-3xl p-8 border border-white/10">
-          <div className="text-5xl mb-3">🍿</div>
-          <h3 className="text-lg font-bold text-white mb-2">Aucun contenu trouvé</h3>
+        <div className="text-center py-16 rounded-2xl bg-[#0d0d12] px-6 border border-white/[0.08] space-y-3">
+          <Film className="w-10 h-10 mx-auto text-zinc-600" />
+          <h3 className="font-display text-lg font-semibold text-white">Aucun film trouvé</h3>
+          <p className="text-zinc-400 text-sm max-w-sm mx-auto">
+            Ajoutez une source vidéo MP4, HLS ou un flux VOD pour remplir votre catalogue.
+          </p>
           <button
+            type="button"
             onClick={() => setIsAddModalOpen(true)}
-            className="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-500 rounded-xl text-sm font-semibold text-white transition"
+            className="mt-2 h-10 px-5 bg-[#E50914] hover:bg-[#F40612] rounded-lg text-sm font-semibold text-white transition-colors"
           >
             Ajouter une vidéo
           </button>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {displayedMovies.map((movie, idx) => (
               <ContentCard
                 key={`${movie.id}-${idx}`}
@@ -183,12 +193,13 @@ export function Movies() {
           </div>
 
           {visibleCount < filteredMovies.length && (
-            <div className="flex justify-center pt-8 pb-4">
+            <div className="flex justify-center pt-6 pb-4">
               <button
+                type="button"
                 onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-                className="px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold text-xs flex items-center gap-2 shadow-xl shadow-cyan-950/40 transition transform active:scale-95"
+                className="h-10 px-6 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-white font-medium text-sm transition-colors tabular-nums"
               >
-                <span>Afficher plus de films ({filteredMovies.length - visibleCount} restants)</span>
+                Afficher plus ({filteredMovies.length - visibleCount} restants)
               </button>
             </div>
           )}

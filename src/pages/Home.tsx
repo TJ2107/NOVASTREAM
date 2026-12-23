@@ -1,10 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
-  Play,
   Clock,
-  TrendingUp,
   Star,
   Search,
   Plus,
@@ -12,24 +9,42 @@ import {
   Tv,
   Film,
   Tv2,
-  Sparkles,
-  Link2,
   Globe,
   Layers,
   CheckCircle2,
   Shield,
-  ArrowRight
+  Smartphone,
+  Grid2X2,
+  ArrowRight,
+  X,
+  RotateCw
 } from 'lucide-react';
 import { useAppStore, type MediaItem, type MediaType, dedupeSources } from '../store/useAppStore';
 import { ContentCard } from '../components/common/ContentCard';
 import { AddSourceModal } from '../components/common/AddSourceModal';
-import { VPNBadge } from '../components/common/VPNBadge';
-import { NovaLogo } from '../components/common/NovaLogo';
 import { useAudioStore } from '../store/useAudioStore';
+
+const FEATURED_PORTALS = [
+  { domain: 'voltop.net', label: 'Voltop', desc: 'Flux TV interactifs et médias en continu' },
+  { domain: 'vavoo.top', label: 'Vavoo Top', desc: 'Portail alternatif direct pour web et Smart TV' },
+  { domain: 'vavoo.to', label: 'Vavoo', desc: 'Portail média universel et TV interactive' },
+  { domain: 'oha.to', label: 'Oha', desc: 'Portail de streaming TV, films et séries' },
+  { domain: 'huhu.to', label: 'Huhu', desc: 'Catalogue TV direct et chaînes en ligne' },
+  { domain: 'kool.ws', label: 'Kool', desc: 'Portail web de divertissement multi-formats' }
+];
 
 export function Home() {
   const navigate = useNavigate();
-  const { sources, favorites, continueWatching, loadDemoSources, addSource, addPortalPack, vpnEnabled } = useAppStore();
+  const {
+    sources,
+    favorites,
+    continueWatching,
+    loadDemoSources,
+    addSource,
+    addPortalPack,
+    vpnEnabled,
+    vpnServer
+  } = useAppStore();
   const { playTrack } = useAudioStore();
 
   const [search, setSearch] = useState('');
@@ -65,6 +80,12 @@ export function Home() {
     () => filteredSources.filter((s) => s.type === 'radio'),
     [filteredSources]
   );
+
+  const totalLive = useMemo(() => cleanSources.filter((s) => s.type === 'live').length, [cleanSources]);
+  const totalMovies = useMemo(() => cleanSources.filter((s) => s.type === 'movie').length, [cleanSources]);
+  const totalSeries = useMemo(() => cleanSources.filter((s) => s.type === 'series').length, [cleanSources]);
+  const totalRadios = useMemo(() => cleanSources.filter((s) => s.type === 'radio').length, [cleanSources]);
+
   const favoriteItems = useMemo(() => {
     const favSet = new Set(favorites);
     return cleanSources.filter((s) => favSet.has(s.id));
@@ -119,284 +140,184 @@ export function Home() {
     handleMediaClick(item);
   };
 
+  const showToast = (msg: string) => {
+    setToastInfo(msg);
+    setTimeout(() => setToastInfo(null), 3200);
+  };
+
   return (
-    <div className="p-4 md:p-8 pb-28 md:pb-12 space-y-6 md:space-y-8 max-w-7xl mx-auto">
-      {/* Hero Banner */}
-      <div className="relative rounded-2xl md:rounded-3xl overflow-hidden glass-strong border border-white/[0.08] shadow-2xl">
-        <div className="absolute inset-0 bg-gradient-to-r from-red-950/40 via-black/80 to-zinc-950/60 pointer-events-none" />
-        <div className="relative p-4 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="max-w-2xl space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-950/60 border border-red-500/30 text-[9px] md:text-[11px] font-semibold text-red-200">
-                <Sparkles className="w-3 h-3 text-[#E50914]" />
-                <span>Hub Multimédia Cosmique</span>
-              </div>
-              <VPNBadge />
+    <div className="px-4 py-6 md:px-8 md:py-8 pb-28 md:pb-14 space-y-8 max-w-7xl mx-auto">
+      {/* Header: Title, inline catalog summary, primary actions & integrated search */}
+      <header className="space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
+            <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-white">
+              Votre espace multimédia
+            </h1>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-zinc-400">
+              <span className="tabular-nums">{totalLive} chaînes TV</span>
+              <span aria-hidden="true" className="text-zinc-700">·</span>
+              <span className="tabular-nums">{totalMovies} films</span>
+              <span aria-hidden="true" className="text-zinc-700">·</span>
+              <span className="tabular-nums">{totalSeries} séries</span>
+              <span aria-hidden="true" className="text-zinc-700">·</span>
+              <span className="tabular-nums">{totalRadios} radios</span>
             </div>
-            <div className="py-0.5">
-              <NovaLogo size="lg" showText={true} />
-            </div>
-            <p className="text-[11px] md:text-sm text-[#A1A1A6] leading-relaxed max-w-lg">
-              Expérience cinéma OLED : TV direct, films VOD, séries et radios haute fidélité sans interruption.
-            </p>
+          </div>
 
-            <div className="pt-1 flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                loadDemoSources();
+                showToast('Sources de démonstration chargées.');
+              }}
+              className="h-10 px-4 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.09] text-zinc-200 hover:text-white text-sm font-medium flex items-center gap-2 transition-colors whitespace-nowrap"
+            >
+              <RotateCw className="w-4 h-4 text-zinc-400" />
+              <span>Démos</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsAddModalOpen(true)}
+              className="h-10 px-4 rounded-lg bg-[#E50914] hover:bg-[#F40612] text-white text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Ajouter un flux</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Global Search + Quick Category Row */}
+        <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
+          <div className="relative flex-1 max-w-2xl">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Rechercher une chaîne, un film, une série ou une radio..."
+              className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#0e0e13] border border-white/[0.09] text-sm text-white placeholder-zinc-500 focus:border-[#E50914] focus:bg-[#121218] outline-none transition-colors"
+            />
+            {search && (
               <button
-                onClick={() => setIsAddModalOpen(true)}
-                className="px-4 py-2 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white font-bold text-[11px] flex items-center gap-2 shadow-lg shadow-red-950/50 transition-all tv-focusable active:scale-95"
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md text-zinc-400 hover:text-white"
+                aria-label="Effacer la recherche"
               >
-                <Plus className="w-3 h-3" />
-                <span>Ajouter flux</span>
+                <X className="w-4 h-4" />
               </button>
+            )}
+          </div>
 
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5 lg:pb-0">
+            {[
+              { label: 'TV direct', to: '/tv', icon: Tv },
+              { label: 'Films', to: '/movies', icon: Film },
+              { label: 'Séries', to: '/series', icon: Tv2 },
+              { label: 'Radios', to: '/radio', icon: Radio },
+              { label: 'Mosaïque', to: '/multiview', icon: Grid2X2 },
+              { label: 'Portails', to: '/browser', icon: Globe }
+            ].map(({ label, to, icon: Icon }) => (
               <button
-                onClick={() => {
-                  loadDemoSources();
-                  setToastInfo('Sources de démonstration chargées !');
-                  setTimeout(() => setToastInfo(null), 3000);
-                }}
-                className="px-3 py-2 rounded-xl glass hover:bg-white/10 text-white/90 font-medium text-[11px] flex items-center gap-1.5 border border-white/10 transition tv-focusable"
+                key={to}
+                type="button"
+                onClick={() => navigate(to)}
+                className="h-10 px-3.5 rounded-lg bg-[#0e0e13] hover:bg-[#17171f] border border-white/[0.07] hover:border-white/[0.16] text-zinc-300 hover:text-white text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
               >
-                <Sparkles className="w-3 h-3 text-cyan-400" />
-                <span>Démos</span>
+                <Icon className="w-3.5 h-3.5 text-zinc-400" />
+                <span>{label}</span>
               </button>
-            </div>
-          </div>
-
-          {/* Quick Counter Badges */}
-          <div className="grid grid-cols-3 gap-2 w-full md:w-auto flex-shrink-0">
-            <div className="glass p-2 rounded-lg text-center border border-purple-500/20">
-              <Tv className="w-3 h-3 mx-auto mb-0.5 text-purple-400" />
-              <div className="text-xs font-black text-white">{liveChannels.length}</div>
-              <div className="text-[8px] text-white/50 uppercase font-medium">Chaînes</div>
-            </div>
-            <div className="glass p-2 rounded-lg text-center border border-cyan-500/20">
-              <Film className="w-3 h-3 mx-auto mb-0.5 text-cyan-400" />
-              <div className="text-xs font-black text-white">{movies.length}</div>
-              <div className="text-[8px] text-white/50 uppercase font-medium">VOD</div>
-            </div>
-            <div className="glass p-2 rounded-lg text-center border border-indigo-500/20">
-              <Radio className="w-3 h-3 mx-auto mb-0.5 text-indigo-400" />
-              <div className="text-xs font-black text-white">{radios.length}</div>
-              <div className="text-[8px] text-white/50 uppercase font-medium">Radios</div>
-            </div>
+            ))}
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Swiss VPN One-Tap Banner */}
-      <div
-        onClick={() => navigate('/vpn')}
-        className="cursor-pointer p-4 md:p-5 rounded-2xl glass-strong border border-emerald-500/30 hover:border-emerald-400/60 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl group relative overflow-hidden"
-      >
-        <div className="absolute inset-0 bg-gradient-to-r from-emerald-950/20 to-transparent pointer-events-none" />
-        <div className="flex items-center gap-3.5 relative z-10">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-950 to-teal-950 border border-emerald-500/40 flex items-center justify-center text-xl flex-shrink-0 shadow-md">
-            🇨🇭
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-sm text-white group-hover:text-emerald-300 transition-colors">
-                Bouclier VPN Suisse Intégré
-              </span>
-              <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold border ${
-                  vpnEnabled
-                    ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/40'
-                    : 'bg-white/5 text-white/50 border-white/10'
-                }`}
-              >
-                {vpnEnabled ? '● 1 TAP CHIFFRÉ' : 'DÉCONNECTÉ'}
-              </span>
-            </div>
-            <p className="text-xs text-white/70 mt-0.5 leading-relaxed">
-              « Un tap, et votre connexion est chiffrée : au café, à l'hôtel, dans le train. Changez de pays, passez les blocages. Serveurs suisses, pas de logs, pas de bridage. »
-            </p>
-          </div>
-        </div>
-
-        <button className="relative z-10 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold transition flex items-center gap-1.5 flex-shrink-0 shadow-md shadow-emerald-950/40">
-          <span>Ouvrir VPN</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* NOVASTREAM Duo Multi-Screen Banner */}
-      <div
-        onClick={() => navigate('/duo')}
-        className="cursor-pointer p-4 md:p-5 rounded-2xl glass-strong border border-indigo-500/30 hover:border-cyan-400/60 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl group relative overflow-hidden"
-      >
-        <div className="absolute inset-0 bg-gradient-to-r from-indigo-950/30 via-purple-950/20 to-transparent pointer-events-none" />
-        <div className="flex items-center gap-3.5 relative z-10">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-900 via-purple-900 to-cyan-900 border border-indigo-400/40 flex items-center justify-center text-xl flex-shrink-0 shadow-md">
-            📲
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-sm text-white group-hover:text-red-400 transition-colors">
-                NOVASTREAM Duo • Continuité Multi-Écrans
-              </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold border bg-indigo-950/80 text-cyan-300 border-indigo-400/40">
-                2 ÉCRANS • 1 IMAGE
-              </span>
-            </div>
-            <p className="text-xs text-white/80 mt-0.5 leading-relaxed font-medium italic">
-              « Commencez un film sur le téléphone, continuez sur la télé. Deux écrans, une image, et c'est le téléphone qui pilote. »
-            </p>
-          </div>
-        </div>
-
-        <button className="relative z-10 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-xs font-bold transition flex items-center gap-1.5 flex-shrink-0 shadow-md shadow-indigo-950/40">
-          <span>Lancer Duo</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* Global Search Bar */}
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Rechercher une chaîne, un film, une série, une radio..."
-          className="w-full pl-12 pr-4 py-3 rounded-2xl glass-strong border border-white/10 text-white placeholder-white/40 focus:border-purple-500 focus:bg-black/40 outline-none text-sm transition shadow-lg"
-        />
-        {search && (
-          <button
-            onClick={() => setSearch('')}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-white/50 hover:text-white"
-          >
-            Effacer
-          </button>
-        )}
-      </div>
-
-      {/* Notification Toast */}
+      {/* Inline Toast Feedback */}
       {toastInfo && (
-        <div className="p-3.5 rounded-2xl glass-strong border border-emerald-500/40 text-xs text-emerald-300 flex items-center gap-2.5 shadow-xl animate-fade-in">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-          <span className="font-medium">{toastInfo}</span>
+        <div className="px-4 py-3 rounded-xl bg-[#0e0e13] border border-emerald-500/30 text-sm text-emerald-300 flex items-center gap-2.5 animate-fade-in">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{toastInfo}</span>
         </div>
       )}
 
-      {/* Portails Multimédia Connectés (vavoo.to, voltop.net, kool.ws, oha.to, huhu.to, vavoo.top) */}
+      {/* Search Results Summary */}
+      {search.trim() && (
+        <div className="text-sm text-zinc-400">
+          <span className="text-white font-semibold tabular-nums">{filteredSources.length}</span>{' '}
+          résultat{filteredSources.length > 1 ? 's' : ''} pour « {search.trim()} »
+        </div>
+      )}
+
+      {/* Compact 2-Column Utility Strip: VPN & Duo (Hidden when searching) */}
       {!search && (
-        <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Globe className="w-5 h-5 text-cyan-400" />
-              <h2 className="text-xl font-bold text-white">Portails Multimédia Spéciaux</h2>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => navigate('/browser')}
-                className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-cyan-900/40 transition"
-              >
-                <Globe className="w-3.5 h-3.5" />
-                <span>Ouvrir le Navigateur Intégré</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {[
-              { domain: 'vavoo.to', label: 'VAVOO', desc: 'Portail média universel & TV interactive' },
-              { domain: 'oha.to', label: 'OHA', desc: 'Portail de streaming TV, films et séries' },
-              { domain: 'huhu.to', label: 'HUHU', desc: 'Catalogue TV direct et chaînes en ligne' },
-              { domain: 'kool.ws', label: 'KOOL', desc: 'Portail web de divertissement multi-formats' },
-              { domain: 'voltop.net', label: 'VOLTOP', desc: 'Flux TV interactifs et médias en continu' },
-              { domain: 'vavoo.top', label: 'VAVOO TOP', desc: 'Portail alternatif direct pour web & Smart TV' }
-            ].map(({ domain, label, desc }) => (
-              <div
-                key={domain}
-                className="glass rounded-2xl p-4 flex flex-col justify-between border border-white/10 hover:border-cyan-500/40 transition-all group"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-extrabold text-sm text-white group-hover:text-cyan-300 transition-colors font-mono">
-                      {label}
-                    </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-950/70 border border-cyan-500/30 text-cyan-300 font-mono">
-                      {domain}
-                    </span>
-                  </div>
-                  <p className="text-xs text-white/50 mb-3">{desc}</p>
-                </div>
-
-                <div className="space-y-2 pt-2 border-t border-white/5">
-                  <div className="grid grid-cols-4 gap-1 text-[11px]">
-                    <button
-                      onClick={() => handlePortalLaunch(domain, 'live')}
-                      className="py-1.5 px-1 rounded-lg bg-white/5 hover:bg-purple-600/50 text-white font-medium text-center transition flex flex-col items-center gap-0.5"
-                      title="Lancer TV Direct sur ce domaine"
-                    >
-                      <Tv className="w-3.5 h-3.5 text-purple-400" />
-                      <span>TV</span>
-                    </button>
-                    <button
-                      onClick={() => handlePortalLaunch(domain, 'movie')}
-                      className="py-1.5 px-1 rounded-lg bg-white/5 hover:bg-cyan-600/50 text-white font-medium text-center transition flex flex-col items-center gap-0.5"
-                      title="Lancer Films sur ce domaine"
-                    >
-                      <Film className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>Films</span>
-                    </button>
-                    <button
-                      onClick={() => handlePortalLaunch(domain, 'series')}
-                      className="py-1.5 px-1 rounded-lg bg-white/5 hover:bg-indigo-600/50 text-white font-medium text-center transition flex flex-col items-center gap-0.5"
-                      title="Lancer Séries sur ce domaine"
-                    >
-                      <Tv2 className="w-3.5 h-3.5 text-indigo-400" />
-                      <span>Séries</span>
-                    </button>
-                    <button
-                      onClick={() => handlePortalLaunch(domain, 'radio')}
-                      className="py-1.5 px-1 rounded-lg bg-white/5 hover:bg-amber-600/50 text-white font-medium text-center transition flex flex-col items-center gap-0.5"
-                      title="Lancer Radios sur ce domaine"
-                    >
-                      <Radio className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Radios</span>
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-1.5 pt-1">
-                    <button
-                      onClick={() => navigate(`/browser?domain=${domain}`)}
-                      className="py-1.5 px-2 rounded-lg bg-cyan-600/30 hover:bg-cyan-600/50 text-[10px] font-bold text-cyan-200 flex items-center justify-center gap-1 border border-cyan-400/30 transition"
-                      title="Ouvrir dans le navigateur dédié"
-                    >
-                      <Globe className="w-3 h-3 text-cyan-400" />
-                      <span>Navigateur</span>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        addPortalPack(domain);
-                        setToastInfo(`Pack complet ${domain.toUpperCase()} (TV, Films, Séries, Radios) activé dans votre bibliothèque !`);
-                        setTimeout(() => setToastInfo(null), 3500);
-                      }}
-                      className="py-1.5 px-2 rounded-lg glass hover:bg-purple-600/30 text-[10px] font-semibold text-purple-200 flex items-center justify-center gap-1 transition border border-purple-500/20"
-                    >
-                      <Layers className="w-3 h-3 text-purple-400" />
-                      <span>Pack (4 sections)</span>
-                    </button>
-                  </div>
-                </div>
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+          <button
+            type="button"
+            onClick={() => navigate('/vpn')}
+            className="text-left p-4 md:p-5 rounded-xl bg-[#0d0d12] hover:bg-[#13131a] border border-white/[0.08] hover:border-white/[0.16] transition-colors flex items-center justify-between gap-4 group"
+          >
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="w-10 h-10 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center shrink-0">
+                <Shield className={`w-5 h-5 ${vpnEnabled ? 'text-emerald-400' : 'text-zinc-400'}`} />
               </div>
-            ))}
-          </div>
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-display font-semibold text-sm text-white">
+                    Bouclier VPN Suisse
+                  </span>
+                  <span className={`text-xs font-medium ${vpnEnabled ? 'text-emerald-400' : 'text-zinc-500'}`}>
+                    {vpnEnabled ? `Connecté · ${vpnServer.city}` : 'Déconnecté'}
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-400 leading-relaxed line-clamp-2">
+                  Chiffrement en un geste pour contourner les blocages réseau et protéger votre connexion.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-zinc-500 group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/duo')}
+            className="text-left p-4 md:p-5 rounded-xl bg-[#0d0d12] hover:bg-[#13131a] border border-white/[0.08] hover:border-white/[0.16] transition-colors flex items-center justify-between gap-4 group"
+          >
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="w-10 h-10 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center shrink-0">
+                <Smartphone className="w-5 h-5 text-zinc-300 group-hover:text-[#E50914] transition-colors" />
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-display font-semibold text-sm text-white">
+                    Duo Multi-Écrans
+                  </span>
+                  <span className="text-xs font-medium text-zinc-500">
+                    Téléphone & Téléviseur
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-400 leading-relaxed line-clamp-2">
+                  Commencez un flux sur mobile et continuez sur grand écran avec télécommande synchronisée.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-zinc-500 group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
+          </button>
         </section>
       )}
 
-      {/* Reprendre la lecture */}
+      {/* Resume Watching */}
       {continueItems.length > 0 && !search && (
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Clock className="w-5 h-5 text-cyan-400" />
-            <h2 className="text-xl font-bold text-white">Reprendre la lecture</h2>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-lg md:text-xl font-bold text-white flex items-center gap-2.5">
+              <Clock className="w-5 h-5 text-zinc-400" />
+              <span>Reprendre la lecture</span>
+            </h2>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {continueItems.slice(0, 5).map(({ item, progress }, idx) => (
               <ContentCard
                 key={`${item.id}-cont-${idx}`}
@@ -409,15 +330,20 @@ export function Home() {
         </section>
       )}
 
-      {/* Mes Favoris */}
+      {/* Favorites */}
       {favoriteItems.length > 0 && !search && (
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
-            <h2 className="text-xl font-bold text-white">Favoris</h2>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-lg md:text-xl font-bold text-white flex items-center gap-2.5">
+              <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
+              <span>Vos favoris</span>
+            </h2>
+            <span className="text-xs text-zinc-500 tabular-nums">
+              {favoriteItems.length} élément{favoriteItems.length > 1 ? 's' : ''}
+            </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
-            {favoriteItems.map((item, idx) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {favoriteItems.slice(0, 10).map((item, idx) => (
               <ContentCard
                 key={`${item.id}-fav-${idx}`}
                 item={item}
@@ -428,23 +354,24 @@ export function Home() {
         </section>
       )}
 
-      {/* Chaînes TV en direct */}
+      {/* Live TV Section */}
       {liveChannels.length > 0 && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-purple-400" />
-              <h2 className="text-xl font-bold text-white">TV en direct</h2>
-            </div>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-lg md:text-xl font-bold text-white">
+              TV en direct
+            </h2>
             <button
+              type="button"
               onClick={() => navigate('/tv')}
-              className="text-xs text-purple-300 hover:text-purple-200 font-medium"
+              className="text-sm text-zinc-400 hover:text-white font-medium flex items-center gap-1 transition-colors whitespace-nowrap"
             >
-              Voir tout ({liveChannels.length}) →
+              <span className="tabular-nums">Voir tout ({liveChannels.length})</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
-            {liveChannels.slice(0, 5).map((item, idx) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {liveChannels.slice(0, search ? 15 : 5).map((item, idx) => (
               <ContentCard
                 key={`${item.id}-live-${idx}`}
                 item={item}
@@ -455,23 +382,24 @@ export function Home() {
         </section>
       )}
 
-      {/* Films & VOD */}
+      {/* Movies Section */}
       {movies.length > 0 && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Film className="w-5 h-5 text-cyan-400" />
-              <h2 className="text-xl font-bold text-white">Films VOD</h2>
-            </div>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-lg md:text-xl font-bold text-white">
+              Films VOD
+            </h2>
             <button
+              type="button"
               onClick={() => navigate('/movies')}
-              className="text-xs text-cyan-300 hover:text-cyan-200 font-medium"
+              className="text-sm text-zinc-400 hover:text-white font-medium flex items-center gap-1 transition-colors whitespace-nowrap"
             >
-              Voir tout ({movies.length}) →
+              <span className="tabular-nums">Voir tout ({movies.length})</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
-            {movies.slice(0, 5).map((item, idx) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {movies.slice(0, search ? 15 : 5).map((item, idx) => (
               <ContentCard
                 key={`${item.id}-mov-${idx}`}
                 item={item}
@@ -482,23 +410,24 @@ export function Home() {
         </section>
       )}
 
-      {/* Séries TV */}
+      {/* Series Section */}
       {seriesList.length > 0 && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Tv2 className="w-5 h-5 text-indigo-400" />
-              <h2 className="text-xl font-bold text-white">Séries TV</h2>
-            </div>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-lg md:text-xl font-bold text-white">
+              Séries TV
+            </h2>
             <button
+              type="button"
               onClick={() => navigate('/series')}
-              className="text-xs text-indigo-300 hover:text-indigo-200 font-medium"
+              className="text-sm text-zinc-400 hover:text-white font-medium flex items-center gap-1 transition-colors whitespace-nowrap"
             >
-              Voir tout ({seriesList.length}) →
+              <span className="tabular-nums">Voir tout ({seriesList.length})</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
-            {seriesList.slice(0, 5).map((item, idx) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {seriesList.slice(0, search ? 15 : 5).map((item, idx) => (
               <ContentCard
                 key={`${item.id}-ser-${idx}`}
                 item={item}
@@ -509,23 +438,24 @@ export function Home() {
         </section>
       )}
 
-      {/* Radios en direct */}
+      {/* Radios Section */}
       {radios.length > 0 && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Radio className="w-5 h-5 text-indigo-400" />
-              <h2 className="text-xl font-bold text-white">Radios en streaming</h2>
-            </div>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-lg md:text-xl font-bold text-white">
+              Radios en streaming
+            </h2>
             <button
+              type="button"
               onClick={() => navigate('/radio')}
-              className="text-xs text-indigo-300 hover:text-indigo-200 font-medium"
+              className="text-sm text-zinc-400 hover:text-white font-medium flex items-center gap-1 transition-colors whitespace-nowrap"
             >
-              Voir tout ({radios.length}) →
+              <span className="tabular-nums">Voir tout ({radios.length})</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
-            {radios.slice(0, 5).map((item, idx) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {radios.slice(0, search ? 15 : 5).map((item, idx) => (
               <ContentCard
                 key={`${item.id}-rad-${idx}`}
                 item={item}
@@ -536,24 +466,119 @@ export function Home() {
         </section>
       )}
 
+      {/* Connected Portals Directory */}
+      {!search && (
+        <section className="space-y-4 pt-2 border-t border-white/[0.07]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4">
+            <div>
+              <h2 className="font-display text-lg md:text-xl font-bold text-white">
+                Portails multimédia
+              </h2>
+              <p className="text-sm text-zinc-400 mt-0.5">
+                Ouvrez directement un portail ou ajoutez son pack complet à votre bibliothèque.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/browser')}
+              className="h-9 px-4 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.09] text-white text-xs font-semibold flex items-center gap-2 transition-colors self-start sm:self-auto whitespace-nowrap"
+            >
+              <Globe className="w-3.5 h-3.5 text-zinc-300" />
+              <span>Ouvrir le navigateur</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {FEATURED_PORTALS.map(({ domain, label, desc }) => (
+              <div
+                key={domain}
+                className="rounded-xl p-4 bg-[#0d0d12] border border-white/[0.07] hover:border-white/[0.16] transition-colors flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="font-display font-semibold text-base text-white">
+                      {label}
+                    </h3>
+                    <span className="text-xs font-mono text-zinc-500">{domain}</span>
+                  </div>
+                  <p className="text-xs text-zinc-400 leading-relaxed">{desc}</p>
+                </div>
+
+                <div className="space-y-2 pt-3 border-t border-white/[0.06]">
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[
+                      { type: 'live' as MediaType, icon: Tv, text: 'TV' },
+                      { type: 'movie' as MediaType, icon: Film, text: 'Films' },
+                      { type: 'series' as MediaType, icon: Tv2, text: 'Séries' },
+                      { type: 'radio' as MediaType, icon: Radio, text: 'Radios' }
+                    ].map(({ type, icon: Icon, text }) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => handlePortalLaunch(domain, type)}
+                        className="py-2 px-1 rounded-lg bg-white/[0.03] hover:bg-white/[0.09] text-zinc-300 hover:text-white text-[11px] font-medium flex flex-col items-center gap-1 transition-colors"
+                        title={`Ouvrir ${text} sur ${domain}`}
+                      >
+                        <Icon className="w-3.5 h-3.5 text-zinc-400" />
+                        <span>{text}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/browser?domain=${domain}`)}
+                      className="h-9 px-3 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                    >
+                      <Globe className="w-3.5 h-3.5 text-zinc-300" />
+                      <span>Navigateur</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addPortalPack(domain);
+                        showToast(`Pack ${label} activé dans votre bibliothèque.`);
+                      }}
+                      className="h-9 px-3 rounded-lg border border-white/[0.1] hover:border-white/[0.22] text-zinc-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                    >
+                      <Layers className="w-3.5 h-3.5 text-zinc-400" />
+                      <span>Pack (4)</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Empty State */}
       {filteredSources.length === 0 && (
-        <div className="text-center py-20 glass-strong rounded-3xl p-8 border border-white/10">
-          <div className="text-6xl mb-4">📺</div>
-          <h3 className="text-xl font-bold text-white mb-2">Aucun contenu trouvé</h3>
-          <p className="text-white/60 text-sm max-w-md mx-auto mb-6">
-            Ajoutez un flux HLS (m3u8), un lien direct ou rechargez les sources de démonstration.
-          </p>
-          <div className="flex justify-center gap-3">
+        <div className="text-center py-16 rounded-2xl bg-[#0d0d12] border border-white/[0.08] px-6 space-y-4">
+          <Tv className="w-10 h-10 mx-auto text-zinc-600" />
+          <div className="space-y-1">
+            <h3 className="font-display text-lg font-semibold text-white">Aucun contenu trouvé</h3>
+            <p className="text-zinc-400 text-sm max-w-md mx-auto">
+              Ajoutez un flux HLS (m3u8), une URL directe ou rechargez les sources de démonstration.
+            </p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2.5 pt-2">
             <button
+              type="button"
               onClick={() => setIsAddModalOpen(true)}
-              className="px-5 py-2.5 bg-purple-600 hover:bg-purple-500 rounded-xl font-semibold text-sm transition"
+              className="h-10 px-5 bg-[#E50914] hover:bg-[#F40612] rounded-lg font-semibold text-sm text-white transition-colors"
             >
               Ajouter une source
             </button>
             <button
-              onClick={loadDemoSources}
-              className="px-5 py-2.5 glass hover:bg-white/10 rounded-xl font-medium text-sm transition text-white/90"
+              type="button"
+              onClick={() => {
+                setSearch('');
+                loadDemoSources();
+              }}
+              className="h-10 px-5 bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.09] rounded-lg font-medium text-sm text-zinc-200 transition-colors"
             >
               Charger les démos
             </button>

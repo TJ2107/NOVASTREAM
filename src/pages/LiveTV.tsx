@@ -235,31 +235,33 @@ export function LiveTV() {
   }
 
   return (
-    <div className="p-4 md:p-8 pb-28 md:pb-12 space-y-6 max-w-7xl mx-auto">
+    <div className="px-4 py-6 md:px-8 md:py-8 pb-28 md:pb-14 space-y-6 max-w-7xl mx-auto">
       {/* Header and View Mode Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-base sm:text-lg md:text-xl font-black text-white flex items-center gap-2.5">
-            <span>📺 TV en direct</span>
-            <span className="text-xs px-2.5 py-1 rounded-full bg-red-950/80 text-[#E50914] font-mono border border-red-500/30">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-baseline gap-3">
+            <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-white">
+              TV en direct
+            </h1>
+            <span className="text-sm text-zinc-500 tabular-nums">
               {channels.length} chaînes
             </span>
-          </h1>
-          <p className="text-[#A1A1A6] text-xs md:text-sm mt-1">
-            Diffusion haute fidélité, grille EPG en temps réel et mode multi-écrans simultané.
+          </div>
+          <p className="text-zinc-400 text-sm">
+            Diffusion en direct, grille EPG et mode mosaïque multi-écrans.
           </p>
         </div>
 
-        {/* Action Controls & Navigation Switcher */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* View Mode Switcher: Grille vs Guide EPG vs Multi-View */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-black/60 border border-white/10">
+        {/* Action Controls & View Switcher */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 p-1 rounded-lg bg-[#0e0e13] border border-white/[0.08]">
             <button
+              type="button"
               onClick={() => setViewMode('grid')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+              className={`h-8 px-3 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                 viewMode === 'grid'
-                  ? 'bg-[#E50914] text-white shadow-md'
-                  : 'text-white/60 hover:text-white'
+                  ? 'bg-white/[0.12] text-white'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               <Tv className="w-3.5 h-3.5" />
@@ -267,11 +269,12 @@ export function LiveTV() {
             </button>
 
             <button
+              type="button"
               onClick={() => setViewMode('epg')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+              className={`h-8 px-3 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                 viewMode === 'epg'
-                  ? 'bg-[#E50914] text-white shadow-md'
-                  : 'text-white/60 hover:text-white'
+                  ? 'bg-white/[0.12] text-white'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
@@ -279,11 +282,12 @@ export function LiveTV() {
             </button>
 
             <button
+              type="button"
               onClick={() => navigate('/multiview')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-white/70 hover:text-white hover:bg-white/5 transition"
+              className="h-8 px-3 rounded-md text-xs font-medium flex items-center gap-1.5 text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors whitespace-nowrap"
               title="Ouvrir le mode Mosaïque (2 à 4 chaînes simultanées)"
             >
-              <Grid2X2 className="w-3.5 h-3.5 text-[#E50914]" />
+              <Grid2X2 className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Mosaïque</span>
             </button>
           </div>
@@ -291,8 +295,9 @@ export function LiveTV() {
           <VPNBadge compact />
 
           <button
+            type="button"
             onClick={() => setIsAddModalOpen(true)}
-            className="px-4 py-2 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-red-950/40 transition flex-shrink-0"
+            className="h-10 px-4 rounded-lg bg-[#E50914] hover:bg-[#F40612] text-white text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Ajouter</span>
@@ -309,16 +314,17 @@ export function LiveTV() {
       ) : (
         <>
           {/* Search bar & Categories filter */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+            <div className="flex gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
               {CATEGORIES.map((cat) => (
                 <button
                   key={cat}
+                  type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`h-9 px-3.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors shrink-0 border ${
                     selectedCategory === cat
-                      ? 'bg-[#E50914] text-white shadow-lg shadow-red-950/40 border border-red-500/40'
-                      : 'glass text-white/70 hover:text-white hover:bg-white/10'
+                      ? 'bg-white text-black border-white font-semibold'
+                      : 'bg-[#0e0e13] text-zinc-400 border-white/[0.07] hover:text-white hover:border-white/[0.16]'
                   } ${tvMode ? 'tv-focusable' : ''}`}
                 >
                   {cat}
@@ -326,36 +332,37 @@ export function LiveTV() {
               ))}
             </div>
 
-            <div className="relative sm:w-72">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+            <div className="relative lg:w-72 shrink-0">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Rechercher une chaîne..."
-                className="w-full pl-10 pr-4 py-2 rounded-xl glass border border-white/10 text-white placeholder-white/40 text-xs focus:border-[#E50914] outline-none"
+                className="w-full h-9 pl-10 pr-4 rounded-lg bg-[#0e0e13] border border-white/[0.08] text-white placeholder-zinc-500 text-xs focus:border-[#E50914] outline-none transition-colors"
               />
             </div>
           </div>
 
           {/* Channels Grid */}
           {filteredChannels.length === 0 ? (
-            <div className="text-center py-20 glass-strong rounded-3xl p-8 border border-white/[0.08]">
-              <div className="text-5xl mb-3">📡</div>
-              <h3 className="text-lg font-bold text-white mb-2">Aucune chaîne trouvée</h3>
-              <p className="text-[#A1A1A6] text-xs max-w-sm mx-auto mb-5">
+            <div className="text-center py-16 rounded-2xl bg-[#0d0d12] px-6 border border-white/[0.08] space-y-3">
+              <Tv className="w-10 h-10 mx-auto text-zinc-600" />
+              <h3 className="font-display text-lg font-semibold text-white">Aucune chaîne trouvée</h3>
+              <p className="text-zinc-400 text-sm max-w-sm mx-auto">
                 Essayez un autre mot-clé ou ajoutez une liste M3U / URL de flux HLS.
               </p>
               <button
+                type="button"
                 onClick={() => setIsAddModalOpen(true)}
-                className="px-5 py-2.5 bg-[#E50914] hover:bg-[#F40612] rounded-xl text-sm font-semibold text-white transition"
+                className="mt-2 h-10 px-5 bg-[#E50914] hover:bg-[#F40612] rounded-lg text-sm font-semibold text-white transition-colors"
               >
                 Ajouter un flux TV
               </button>
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                 {displayedChannels.map((channel, idx) => (
                   <ContentCard
                     key={`${channel.id}-${idx}`}
@@ -366,12 +373,13 @@ export function LiveTV() {
               </div>
 
               {visibleCount < filteredChannels.length && (
-                <div className="flex justify-center pt-8 pb-4">
+                <div className="flex justify-center pt-6 pb-4">
                   <button
+                    type="button"
                     onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-                    className="px-6 py-3 rounded-2xl bg-gradient-to-r from-red-600 via-purple-600 to-indigo-600 hover:from-red-500 hover:to-indigo-500 text-white font-bold text-xs flex items-center gap-2 shadow-xl shadow-red-950/40 transition transform active:scale-95"
+                    className="h-10 px-6 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-white font-medium text-sm transition-colors tabular-nums"
                   >
-                    <span>Afficher plus de chaînes ({filteredChannels.length - visibleCount} restantes)</span>
+                    Afficher plus ({filteredChannels.length - visibleCount} restantes)
                   </button>
                 </div>
               )}

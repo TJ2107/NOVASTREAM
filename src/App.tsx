@@ -135,12 +135,14 @@ export default function App() {
       )}
 
       {/* Main View Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Mobile Top Brand Bar - hidden when playing media or interface hidden */}
+      <div className="flex-1 min-w-0 flex flex-col bg-[#050507]">
+        {/* Mobile Top Bar - compact single row */}
         {!isPlayingMedia && isInterfaceVisible && (
-          <header className="md:hidden sticky top-0 z-20 h-14 px-3.5 glass-strong border-b border-white/[0.08] flex items-center justify-between backdrop-blur-2xl">
-            <NovaLogo size="xs" showText={true} />
-            <div className="flex items-center gap-1.5">
+          <header className="md:hidden sticky top-0 z-20 h-14 px-4 bg-[#09090d]/95 border-b border-white/[0.08] flex items-center justify-between gap-3 backdrop-blur-xl">
+            <Link to="/" className="shrink-0">
+              <NovaLogo size="xs" showText={true} />
+            </Link>
+            <div className="flex items-center gap-1.5 shrink-0">
               <DuoBadge />
               <CastBadge />
               <VPNBadge compact={true} />
@@ -149,23 +151,22 @@ export default function App() {
           </header>
         )}
 
-        {/* Free Plan Ad Banner - Compact on mobile for ergonomics */}
+        {/* Free Plan Notice - clean understated hairline strip */}
         {subscriptionPlan === 'free' && !isPlayingMedia && isInterfaceVisible && (
-          <div className="bg-gradient-to-r from-amber-950/90 via-purple-950/90 to-indigo-950/90 border-b border-amber-500/30 px-3 py-1.5 sm:px-4 sm:py-2 flex flex-row items-center justify-between gap-2 text-[11px] sm:text-xs text-white z-10 shadow-lg">
+          <div className="bg-[#0d0d12] border-b border-white/[0.07] px-4 md:px-8 py-2 flex items-center justify-between gap-3 text-xs text-zinc-300 z-10">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[9px] uppercase border border-amber-500/30 flex-shrink-0">Pub</span>
-              <span className="text-white/80 text-[10px] sm:text-xs truncate sm:whitespace-normal">Passez à <strong className="text-amber-300">NovaStream Sans Pub (5$/mois)</strong>.</span>
+              <span className="font-semibold text-amber-400 shrink-0">Offre gratuite</span>
+              <span className="text-zinc-600 shrink-0" aria-hidden="true">·</span>
+              <span className="text-zinc-400 truncate">
+                Passez à NovaStream Sans Pub (5 $/mois) pour supprimer les coupures.
+              </span>
             </div>
-            <a
-              href="/settings"
-              onClick={(e) => {
-                e.preventDefault();
-                window.location.href = '/settings';
-              }}
-              className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-[10px] sm:text-[11px] transition flex items-center gap-1 flex-shrink-0 cursor-pointer shadow-sm shadow-amber-500/20"
+            <Link
+              to="/settings"
+              className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-semibold text-xs transition-colors shrink-0 whitespace-nowrap"
             >
-              <span>Sans Pub (5$)</span>
-            </a>
+              Sans Pub
+            </Link>
           </div>
         )}
 
@@ -174,7 +175,13 @@ export default function App() {
 
         <main className="flex-1 min-w-0">
           <ErrorBoundary>
-            <Suspense fallback={<div className="p-4 text-center">Chargement...</div>}>
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center min-h-[40vh] text-sm text-zinc-500">
+                  Chargement...
+                </div>
+              }
+            >
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/tv" element={<LiveTV />} />
