@@ -71,15 +71,14 @@ export function CastModal({
       const ok = await castViaGoogleCast(opts);
       if (ok) {
         onClose();
+      } else {
+        const isApple = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        setErrorMsg(
+          isApple
+            ? "Google Cast nécessite Chrome ou Edge. Sur Apple / Safari, utilisez 'AirPlay 2' ou le mode 'NOVASTREAM Duo'."
+            : "Google Cast nécessite Google Chrome ou Microsoft Edge. Utilisez 'Smart TV & Écran sans fil' ou 'NOVASTREAM Duo'."
+        );
       }
-    } catch (err: any) {
-      if (err === 'cancel' || err?.message === 'cancel' || err?.toString?.().includes('cancel')) {
-        return;
-      }
-      console.warn('[CastModal] Google cast notification:', err);
-      
-      const msg = err?.message || "Google Cast non disponible.";
-      setErrorMsg(msg);
 
       // Si AirPlay ou RemotePlayback est disponible, proposer ou basculer facilement
       const videoEl = videoElementRef?.current;

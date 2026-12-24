@@ -53,18 +53,9 @@ export default function App() {
   } = useAppStore();
   const { user, isAdmin, loading, initAuth } = useAuthStore();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [splashDone, setSplashDone] = useState(() => {
-    try {
-      return sessionStorage.getItem('novastream_splash_done') === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [splashDone, setSplashDone] = useState(false);
 
   const handleSplashComplete = useCallback(() => {
-    try {
-      sessionStorage.setItem('novastream_splash_done', '1');
-    } catch {}
     setSplashDone(true);
   }, []);
 

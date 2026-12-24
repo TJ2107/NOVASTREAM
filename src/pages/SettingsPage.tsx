@@ -60,6 +60,7 @@ import {
   installAppUpdate,
   getLatestAppUpdate,
   resetDismissedUpdate,
+  subscribeToAppUpdate,
   type AppUpdateInfo
 } from '../services/UpdateService';
 
@@ -148,7 +149,7 @@ export function SettingsPage() {
   const [updateCheckStatus, setUpdateCheckStatus] = useState<string | null>(null);
   const [isInstallingUpdate, setIsInstallingUpdate] = useState(false);
 
-  // Sync installed version if updated anywhere across app
+  // Sync installed version if updated anywhere across app and listen to real-time updates automatically
   useEffect(() => {
     const handleUpdateInstalled = (e: any) => {
       const v = e?.detail?.version || getInstalledVersion();
@@ -157,7 +158,23 @@ export function SettingsPage() {
       setUpdateCheckStatus(`NOVASTREAM est parfaitement à jour (v${v}).`);
     };
     window.addEventListener('novastream_update_installed', handleUpdateInstalled);
-    return () => window.removeEventListener('novastream_update_installed', handleUpdateInstalled);
+
+    const unsub = subscribeToAppUpdate((latest) => {
+      if (!latest || !latest.version) return;
+      const current = getInstalledVersion();
+      if (latest.version !== current && !isVersionInstalled(latest.version)) {
+        setSystemUpdate(latest);
+        setUpdateCheckStatus(`Nouvelle version v${latest.version} disponible automatiquement !`);
+      } else {
+        setSystemUpdate(null);
+        setUpdateCheckStatus(`NOVASTREAM est parfaitement à jour (v${current}).`);
+      }
+    });
+
+    return () => {
+      window.removeEventListener('novastream_update_installed', handleUpdateInstalled);
+      unsub();
+    };
   }, []);
 
   // Real-time listener for current user's pending payments

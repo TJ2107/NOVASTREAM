@@ -254,7 +254,8 @@ class CastService {
         platformNote = "Firefox ne supporte pas l'extension Google Cast. Utilisez Google Chrome ou l'option 'Smart TV & Écran sans fil'.";
       }
 
-      throw new Error(platformNote);
+      console.log('[NOVASTREAM Cast]', platformNote);
+      return false;
     }
 
     try {
