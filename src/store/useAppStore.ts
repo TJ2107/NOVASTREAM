@@ -613,24 +613,25 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     id: 'demo-drtv-congo',
     name: 'DRTV International (Congo)',
     title: 'DRTV International - La Télévision du Congo',
-    url: 'https://video.drtv.cg/live/drtv_live/index.m3u8',
+    url: 'https://vps122407.serveur-vps.net/hls/drtv.m3u8',
     alternativeUrls: [
-      'https://stream.berosat.live/hls/drtv-international/drtv-international.m3u8',
-      'https://uvotv-aniview.global.ssl.fastly.net/hls/live/2119692/drtv/playlist.m3u8'
+      'https://video.drtv.cg/live/drtv_live/index.m3u8',
+      'https://stream.berosat.live/hls/drtv-international/drtv-international.m3u8'
     ],
     type: 'live',
     group: 'Afrique & Congo',
     category: 'general',
     country: 'CG',
     language: 'Français / Lingala',
-    description: 'Digital Radio Télévision (DRTV) International : actualités, culture, magazines et divertissement de Pointe-Noire et Brazzaville.'
+    description: 'Digital Radio Télévision (DRTV) International (Pointe-Noire & Brazzaville). Note : diffusion intermittente sujette aux liaisons terrestres locales.'
   },
   {
     id: 'demo-rtnc-rdc',
     name: 'RTNC (RDC)',
     title: 'RTNC - Radio Télévision Nationale Congolaise',
-    url: 'https://uvotv-aniview.global.ssl.fastly.net/hls/live/2119692/rtnc1/playlist.m3u8',
+    url: 'https://kali.vdopanel.com:3850/live/masterlive.m3u8',
     alternativeUrls: [
+      'http://51.254.199.122:8080/e-cableRTNC3/index.m3u8',
       'https://stream.berosat.live/hls/rtnc-rdc/rtnc-rdc.m3u8'
     ],
     type: 'live',
@@ -638,19 +639,22 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     category: 'general',
     country: 'CD',
     language: 'Français / Lingala / Swahili',
-    description: 'La chaîne nationale officielle de la République Démocratique du Congo : journaux télévisés, institutions et grand direct de Kinshasa.'
+    description: 'La chaîne nationale officielle de la République Démocratique du Congo (Kinshasa). Note : retransmission satellite intermittente selon l\'alimentation locale.'
   },
   {
     id: 'demo-tele-congo',
     name: 'Télé Congo (Brazzaville)',
     title: 'Télé Congo Direct',
-    url: 'https://stream.berosat.live/hls/tele-congo/tele-congo.m3u8',
+    url: 'http://51.254.199.122:8080/telecongo/index.m3u8',
+    alternativeUrls: [
+      'https://stream.berosat.live/hls/tele-congo/tele-congo.m3u8'
+    ],
     type: 'live',
     group: 'Afrique & Congo',
     category: 'general',
     country: 'CG',
     language: 'Français / Kituba / Lingala',
-    description: 'La chaîne publique de la République du Congo en direct de Brazzaville.'
+    description: 'La chaîne publique de la République du Congo en direct de Brazzaville. Note : flux relais soumis aux horaires d\'antenne et liaisons du diffuseur national.'
   },
   {
     id: 'demo-evitv',
@@ -991,20 +995,35 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     description: 'Le meilleur des hits urbains, hip-hop, R&B, afrobeat et dancehall 24h/24.'
   },
   {
+    id: 'demo-top-congo-fm',
+    name: 'Top Congo FM (RDC & Congo)',
+    title: 'Top Congo FM 88.4 - Kinshasa & Afrique Centrale',
+    url: 'https://mpbradio.ice.infomaniak.ch/topcongo3-128.mp3',
+    type: 'radio',
+    group: 'Afrique & Congo',
+    category: 'news',
+    country: 'CD',
+    language: 'Français / Lingala',
+    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
+    description: 'La 1ère radio généraliste de Kinshasa et du bassin du Congo : journaux en continu, grands débats, sport et musique congolaise 24h/24.'
+  },
+  {
     id: 'demo-yakala-fm',
     name: 'Yakala FM (Congo)',
     title: 'Yakala FM - Pointe-Noire & Congo',
-    url: 'https://zenoplay.zenomedia.com/s/y78w2Cg5',
+    url: 'https://yakalafm.ice.infomaniak.ch/yakalafm-32.aac',
     alternativeUrls: [
+      'https://yakalafm.ice.infomaniak.ch/yakalafm-64.aac',
+      'https://yakalafm.ice.infomaniak.ch/yakalafm-128.mp3',
       'https://stream.zeno.fm/y78w2Cg5'
     ],
     type: 'radio',
     group: 'Afrique & Congo',
-    category: 'general',
+    category: 'music',
     country: 'CG',
     language: 'Français / Lingala',
     logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Republic_of_the_Congo.svg/320px-Flag_of_the_Republic_of_the_Congo.svg.png',
-    description: 'La station dynamique de Pointe-Noire en République du Congo : musiques urbaines, rumba, actualités et divertissement.'
+    description: 'La station dynamique de Pointe-Noire (Congo) : hits urbains, rumba, culture. Note : liaison de diffusion studio parfois interrompue localement.'
   },
   {
     id: 'demo-radio-kivu1',
