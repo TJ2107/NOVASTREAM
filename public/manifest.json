@@ -41,5 +41,14 @@
       "purpose": "maskable"
     }
   ],
-  "categories": ["multimedia", "entertainment", "video", "music"]
+  "categories": ["multimedia", "entertainment", "video", "music"],
+  "shortcuts": [
+    {
+      "name": "Version Télé (Smart TV)",
+      "short_name": "Version Télé",
+      "description": "Lancer NOVASTREAM en interface télécommande grand écran",
+      "url": "/?tv=1",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
 }

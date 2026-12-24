@@ -1,23 +1,21 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import {
-  Radio,
   Search,
   Plus,
   Play,
   Pause,
   Volume2,
-  Sparkles,
+  VolumeX,
   Music2,
-  Globe,
-  ExternalLink,
   X,
   Activity,
-  Waves,
   Sliders,
-  Headphones,
   Heart,
+  SkipBack,
+  SkipForward,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Headphones
 } from 'lucide-react';
 import { useAppStore, type MediaItem } from '../store/useAppStore';
 import { useAudioStore } from '../store/useAudioStore';
@@ -25,22 +23,33 @@ import { AddSourceModal } from '../components/common/AddSourceModal';
 import { VPNBadge } from '../components/common/VPNBadge';
 import { RadioVisualizerModal } from '../components/radio/RadioVisualizerModal';
 import { SpatialAudioPlayer } from '../components/player/SpatialAudioPlayer';
-import { SUPPORTED_STREAMING_PORTALS } from '../services/UrlResolver';
+import { StationIcon } from '../components/radio/StationIcon';
+import { SleepTimerControl } from '../components/common/SleepTimerControl';
 
 export function RadioPage() {
   const { sources, favorites, toggleFavorite, tvMode } = useAppStore();
-  const { currentTrack, isPlaying, playTrack, togglePlay } = useAudioStore();
+  const {
+    currentTrack,
+    isPlaying,
+    volume,
+    isMuted,
+    isSpatialEnabled,
+    playTrack,
+    togglePlay,
+    setVolume,
+    toggleMute
+  } = useAudioStore();
 
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isVisualizerOpen, setIsVisualizerOpen] = useState(false);
   const [isSpatialPlayerOpen, setIsSpatialPlayerOpen] = useState(false);
-  const [showEmbeddedDeck, setShowEmbeddedDeck] = useState(true);
+  const [showEmbeddedDeck, setShowEmbeddedDeck] = useState(false);
 
   const stations = useMemo(() => sources.filter((s) => s.type === 'radio'), [sources]);
 
-  // Extract unique categories/groups for filter tabs with prioritized ordering
+  // Prioritized category list derived from stations
   const categories = useMemo(() => {
     const set = new Set<string>();
     stations.forEach((s) => {
@@ -62,7 +71,6 @@ export function RadioPage() {
 
   const filteredStations = useMemo(() => {
     return stations.filter((s) => {
-      // Category filter
       if (selectedCategory === 'favorites') {
         if (!favorites.includes(s.id)) return false;
       } else if (selectedCategory !== 'all') {
@@ -70,14 +78,15 @@ export function RadioPage() {
           const isAfricaCongo = s.group === 'Afrique & Congo' || s.country === 'CD' || s.country === 'CG';
           if (!isAfricaCongo) return false;
         } else if (selectedCategory === 'Europe & France') {
-          const isEurope = s.group === 'Europe & France' || ['FR', 'BE', 'CH', 'GB', 'DE', 'IT', 'ES'].includes(s.country || '');
+          const isEurope =
+            s.group === 'Europe & France' ||
+            ['FR', 'BE', 'CH', 'GB', 'DE', 'IT', 'ES'].includes(s.country || '');
           if (!isEurope) return false;
         } else if (s.group !== selectedCategory) {
           return false;
         }
       }
 
-      // Search query
       if (!search.trim()) return true;
       const q = search.toLowerCase();
       return (
@@ -99,6 +108,15 @@ export function RadioPage() {
     return filteredStations.slice(0, visibleCount);
   }, [filteredStations, visibleCount]);
 
+  // Featured / Active Station for the Broadcast Tuner Hero
+  const heroStation = useMemo(() => {
+    if (currentTrack && currentTrack.type === 'radio') return currentTrack;
+    return stations[0] || null;
+  }, [currentTrack, stations]);
+
+  const isHeroPlaying = Boolean(heroStation && currentTrack?.id === heroStation.id && isPlaying);
+  const isHeroFavorite = Boolean(heroStation && favorites.includes(heroStation.id));
+
   const handleStationClick = (station: MediaItem) => {
     if (currentTrack?.id === station.id) {
       togglePlay();
@@ -107,74 +125,271 @@ export function RadioPage() {
     }
   };
 
-  return (
-    <div className="px-4 py-6 md:px-8 md:py-8 pb-36 md:pb-28 space-y-6 max-w-7xl mx-auto select-none">
-      {/* Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-baseline gap-3">
-            <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-white">
-              Radios & Audio 3D
-            </h1>
-            <span className="text-sm text-zinc-500 tabular-nums">
-              {stations.length} stations
-            </span>
-          </div>
-          <p className="text-zinc-400 text-sm">
-            Écoute en arrière-plan, traitement spatial et visualiseur audio en temps réel.
-          </p>
-        </div>
+  const handleSkipStation = (direction: -1 | 1) => {
+    if (stations.length === 0) return;
+    const currentIdx = heroStation ? stations.findIndex((s) => s.id === heroStation.id) : -1;
+    const baseIdx = currentIdx === -1 ? 0 : currentIdx;
+    const nextIdx = (baseIdx + direction + stations.length) % stations.length;
+    playTrack(stations[nextIdx]);
+  };
 
-        {/* Top Action Toolbar */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+  const favoriteCount = useMemo(
+    () => favorites.filter((id) => stations.some((s) => s.id === id)).length,
+    [favorites, stations]
+  );
+
+  return (
+    <div className="px-3.5 py-4 sm:px-6 sm:py-6 md:px-8 md:py-8 pb-44 md:pb-28 space-y-5 sm:space-y-6 max-w-7xl mx-auto select-none">
+      {/* Header Bar - Responsive Mobile/Tablet Touch Layout */}
+      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 sm:gap-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-baseline gap-2.5 flex-wrap">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                Radios & Audio
+              </h1>
+              <span className="text-xs sm:text-sm text-zinc-500 tabular-nums">
+                {stations.length} stations
+              </span>
+            </div>
+            <p className="text-zinc-400 text-xs sm:text-sm leading-snug">
+              Stations internationales en direct, écoute en arrière-plan et console audio 3D.
+            </p>
+          </div>
+
+          {/* Primary Add CTA on top-right for mobile/tablet thumb access */}
           <button
             type="button"
-            onClick={() => setShowEmbeddedDeck(!showEmbeddedDeck)}
-            className="h-10 px-3.5 rounded-lg bg-[#0e0e13] hover:bg-[#17171f] text-zinc-200 text-xs font-medium flex items-center gap-2 transition-colors border border-white/[0.08] whitespace-nowrap"
-            title={showEmbeddedDeck ? 'Masquer la console audio' : 'Afficher la console audio'}
+            onClick={() => setIsAddModalOpen(true)}
+            className="lg:hidden h-11 min-h-[44px] px-3.5 sm:px-4 rounded-xl bg-[#E50914] hover:bg-[#F40612] active:scale-95 text-white text-sm font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 touch-manipulation"
+            aria-label="Ajouter une radio"
           >
-            <Sliders className="w-4 h-4 text-zinc-400" />
-            <span>{showEmbeddedDeck ? 'Masquer console' : 'Console audio'}</span>
-            {showEmbeddedDeck ? <ChevronUp className="w-3.5 h-3.5 text-zinc-400" /> : <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />}
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Ajouter</span>
+          </button>
+        </div>
+
+        {/* Studio Action Toolbar: Balanced 2-col grid on mobile, inline flex on tablet/desktop */}
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowEmbeddedDeck((prev) => !prev)}
+            className={`hidden md:flex h-11 min-h-[44px] px-3.5 rounded-xl text-xs font-medium items-center justify-center gap-2 transition-colors border whitespace-nowrap shrink-0 ${
+              showEmbeddedDeck
+                ? 'bg-white text-black border-white font-semibold'
+                : 'bg-[#0e0e13] hover:bg-[#17171f] text-zinc-200 border-white/[0.08]'
+            }`}
+            title={showEmbeddedDeck ? 'Masquer la console audio 3D' : 'Afficher la console audio 3D'}
+          >
+            <Sliders className={`w-4 h-4 ${showEmbeddedDeck ? 'text-black' : 'text-zinc-400'}`} />
+            <span>Console 3D</span>
+            {showEmbeddedDeck ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+            )}
+          </button>
+
+          {/* On mobile/small tablet, opens responsive Studio 3D bottom sheet directly */}
+          <button
+            type="button"
+            onClick={() => setIsSpatialPlayerOpen(true)}
+            className="md:hidden h-11 min-h-[44px] px-3.5 rounded-xl text-xs font-medium flex items-center justify-center gap-2 transition-all active:scale-95 border whitespace-nowrap bg-[#0e0e13] hover:bg-[#17171f] text-zinc-100 border-white/[0.08] touch-manipulation"
+            title="Ouvrir la console audio 3D"
+          >
+            <Headphones className="w-4 h-4 text-[#E50914] shrink-0" />
+            <span>Studio 3D</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsVisualizerOpen(true)}
-            className="h-10 px-3.5 rounded-lg bg-[#0e0e13] hover:bg-[#17171f] text-zinc-200 text-xs font-medium flex items-center gap-2 transition-colors border border-white/[0.08] whitespace-nowrap"
+            className="h-11 min-h-[44px] px-3.5 rounded-xl bg-[#0e0e13] hover:bg-[#17171f] active:scale-95 text-zinc-100 text-xs font-medium flex items-center justify-center gap-2 transition-all border border-white/[0.08] whitespace-nowrap shrink-0 touch-manipulation"
             title="Lancer le visualiseur plein écran"
           >
-            <Activity className="w-4 h-4 text-[#E50914]" />
-            <span className="hidden sm:inline">Visualiseur</span>
+            <Activity className="w-4 h-4 text-[#E50914] shrink-0" />
+            <span>Visualiseur</span>
           </button>
 
-          <VPNBadge compact />
+          <div className="hidden sm:flex items-center gap-2">
+            <SleepTimerControl />
+            <VPNBadge compact />
+          </div>
 
           <button
             type="button"
             onClick={() => setIsAddModalOpen(true)}
-            className="h-10 px-4 rounded-lg bg-[#E50914] hover:bg-[#F40612] text-white text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
+            className="hidden lg:flex h-11 min-h-[44px] px-4 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white text-sm font-semibold items-center gap-2 transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Ajouter</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Embedded Studio Spatial Audio Deck */}
+      {/* Focal Broadcast Tuner Hero */}
+      {heroStation && (
+        <section className="rounded-2xl bg-[#0c0c10] border border-white/[0.08] p-4 sm:p-5 md:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
+          {/* Station Identity */}
+          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
+            <StationIcon
+              station={heroStation}
+              size="xl"
+              isPlaying={isHeroPlaying}
+            />
+
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center gap-2 text-xs text-zinc-400">
+                <span className={`font-semibold shrink-0 ${isHeroPlaying ? 'text-[#E50914]' : 'text-zinc-300'}`}>
+                  {isHeroPlaying ? 'À l’écoute' : currentTrack?.id === heroStation.id ? 'En pause' : 'Station à la une'}
+                </span>
+                {heroStation.group && (
+                  <>
+                    <span aria-hidden="true" className="text-zinc-600">·</span>
+                    <span className="truncate">{heroStation.group}</span>
+                  </>
+                )}
+                {heroStation.country && (
+                  <>
+                    <span aria-hidden="true" className="text-zinc-600">·</span>
+                    <span className="tabular-nums shrink-0">{heroStation.country.toUpperCase()}</span>
+                  </>
+                )}
+                {isSpatialEnabled && (
+                  <>
+                    <span aria-hidden="true" className="text-zinc-600 hidden sm:inline">·</span>
+                    <span className="text-zinc-400 hidden sm:inline shrink-0">Audio 3D actif</span>
+                  </>
+                )}
+              </div>
+
+              <h2 className="font-display text-lg sm:text-xl md:text-2xl font-bold text-white truncate">
+                {heroStation.title}
+              </h2>
+
+              <p className="text-xs sm:text-sm text-zinc-400 line-clamp-2 sm:line-clamp-1 max-w-2xl">
+                {heroStation.description || heroStation.language || 'Diffusion radio en direct continu'}
+              </p>
+            </div>
+          </div>
+
+          {/* Ergonomic Touch & Tablet Controls */}
+          <div className="flex flex-col sm:flex-row lg:flex-row items-stretch sm:items-center justify-between lg:justify-end gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-white/[0.06] shrink-0">
+            {/* Primary Transport Row: Full-width thumb bar on mobile */}
+            <div className="flex items-center gap-2.5 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => handleSkipStation(-1)}
+                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-xl bg-[#131318] hover:bg-[#1b1b22] active:scale-95 border border-white/[0.08] text-zinc-200 hover:text-white flex items-center justify-center transition-all touch-manipulation shrink-0"
+                title="Station précédente"
+                aria-label="Station précédente"
+              >
+                <SkipBack className="w-5 h-5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleStationClick(heroStation)}
+                className="flex-1 sm:flex-initial h-12 min-h-[48px] px-6 rounded-xl bg-[#E50914] hover:bg-[#F40612] active:scale-[0.98] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all whitespace-nowrap touch-manipulation"
+                title={isHeroPlaying ? 'Mettre en pause' : 'Écouter cette station'}
+              >
+                {isHeroPlaying ? (
+                  <>
+                    <Pause className="w-5 h-5 fill-current" />
+                    <span>Pause</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-5 h-5 fill-current ml-0.5" />
+                    <span>Écouter</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSkipStation(1)}
+                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-xl bg-[#131318] hover:bg-[#1b1b22] active:scale-95 border border-white/[0.08] text-zinc-200 hover:text-white flex items-center justify-center transition-all touch-manipulation shrink-0"
+                title="Station suivante"
+                aria-label="Station suivante"
+              >
+                <SkipForward className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Secondary Controls: Volume Slider + Favorite + Studio 3D aligned on a single row on portrait phones */}
+            <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2.5 w-full sm:w-auto min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-11 rounded-lg sm:rounded-xl bg-[#131318] border border-white/[0.08] flex-1 sm:flex-initial min-w-0">
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  className="text-zinc-300 hover:text-white transition-colors w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center touch-manipulation shrink-0"
+                  title={isMuted ? 'Activer le son' : 'Couper le son'}
+                  aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
+                >
+                  {isMuted || volume === 0 ? (
+                    <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E50914]" />
+                  ) : (
+                    <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  )}
+                </button>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={isMuted ? 0 : volume}
+                  onChange={(e) => setVolume(parseFloat(e.target.value))}
+                  className="min-w-0 flex-1 sm:flex-initial sm:w-24 accent-[#E50914] h-1.5 sm:h-2 bg-white/15 rounded-lg cursor-pointer"
+                  aria-label="Volume radio"
+                />
+                <span className="text-[10px] sm:text-[11px] font-mono text-zinc-400 w-7 sm:w-8 text-right tabular-nums shrink-0">
+                  {Math.round((isMuted ? 0 : volume) * 100)}%
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => toggleFavorite(heroStation.id)}
+                className={`w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl border flex items-center justify-center transition-all active:scale-95 touch-manipulation shrink-0 ${
+                  isHeroFavorite
+                    ? 'bg-amber-500/10 border-amber-400/40 text-amber-400'
+                    : 'bg-[#131318] hover:bg-[#1b1b22] border-white/[0.08] text-zinc-400 hover:text-white'
+                }`}
+                title={isHeroFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                aria-label={isHeroFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+              >
+                <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isHeroFavorite ? 'fill-current' : ''}`} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsSpatialPlayerOpen(true)}
+                className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-[#131318] hover:bg-[#1b1b22] active:scale-95 border border-white/[0.08] text-zinc-300 hover:text-white flex items-center justify-center transition-all lg:hidden touch-manipulation shrink-0"
+                title="Ouvrir le studio audio 3D"
+                aria-label="Ouvrir le studio audio 3D"
+              >
+                <Headphones className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E50914]" />
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Collapsible Embedded Studio Spatial Audio Deck (Tablet landscape & Desktop) */}
       {showEmbeddedDeck && (
         <div className="animate-fade-in">
           <SpatialAudioPlayer embedded={true} isOpen={true} />
         </div>
       )}
 
-      {/* Filter Tabs & Search Bar */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 pt-1">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+      {/* Filter Tabs & Search Bar - Tablet friendly md:flex-row */}
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
           <button
             type="button"
             onClick={() => setSelectedCategory('all')}
-            className={`h-9 px-3.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors shrink-0 border tabular-nums ${
+            className={`h-11 min-h-[44px] px-4 rounded-xl text-xs font-medium whitespace-nowrap transition-colors shrink-0 border tabular-nums touch-manipulation ${
               selectedCategory === 'all'
                 ? 'bg-white text-black border-white font-semibold'
                 : 'bg-[#0e0e13] text-zinc-400 border-white/[0.07] hover:text-white hover:border-white/[0.16]'
@@ -183,18 +398,18 @@ export function RadioPage() {
             Toutes ({stations.length})
           </button>
 
-          {favorites.length > 0 && (
+          {favoriteCount > 0 && (
             <button
               type="button"
               onClick={() => setSelectedCategory('favorites')}
-              className={`h-9 px-3.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors shrink-0 border flex items-center gap-1.5 tabular-nums ${
+              className={`h-11 min-h-[44px] px-4 rounded-xl text-xs font-medium whitespace-nowrap transition-colors shrink-0 border flex items-center gap-1.5 tabular-nums touch-manipulation ${
                 selectedCategory === 'favorites'
                   ? 'bg-amber-400 text-black border-amber-400 font-semibold'
                   : 'bg-[#0e0e13] text-amber-300 border-white/[0.07] hover:border-amber-400/40'
               }`}
             >
               <Heart className="w-3.5 h-3.5 fill-current" />
-              <span>Favoris ({favorites.filter((id) => stations.some((s) => s.id === id)).length})</span>
+              <span>Favoris ({favoriteCount})</span>
             </button>
           )}
 
@@ -203,7 +418,7 @@ export function RadioPage() {
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`h-9 px-3.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors shrink-0 border ${
+              className={`h-11 min-h-[44px] px-4 rounded-xl text-xs font-medium whitespace-nowrap transition-colors shrink-0 border touch-manipulation ${
                 selectedCategory === cat
                   ? 'bg-white text-black border-white font-semibold'
                   : 'bg-[#0e0e13] text-zinc-400 border-white/[0.07] hover:text-white hover:border-white/[0.16]'
@@ -214,23 +429,23 @@ export function RadioPage() {
           ))}
         </div>
 
-        <div className="relative w-full lg:w-72 shrink-0">
+        <div className="relative w-full md:w-72 shrink-0">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher une radio..."
-            className="w-full h-9 pl-10 pr-8 rounded-lg bg-[#0e0e13] border border-white/[0.08] text-white placeholder-zinc-500 text-xs focus:border-[#E50914] outline-none transition-colors"
+            placeholder="Rechercher une station, un pays..."
+            className="w-full h-11 min-h-[44px] pl-10 pr-11 rounded-xl bg-[#0e0e13] border border-white/[0.08] text-white placeholder-zinc-500 text-sm sm:text-xs focus:border-[#E50914] outline-none transition-colors"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
-              aria-label="Effacer"
+              className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-zinc-400 hover:text-white rounded-lg"
+              aria-label="Effacer la recherche"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -238,100 +453,118 @@ export function RadioPage() {
 
       {/* Stations Grid */}
       {filteredStations.length === 0 ? (
-        <div className="text-center py-16 glass-strong rounded-3xl p-8 border border-white/[0.08] space-y-3">
-          <Music2 className="w-12 h-12 mx-auto text-red-400/50" />
-          <h3 className="text-base font-bold text-white">Aucune radio trouvée</h3>
-          <p className="text-white/60 text-xs max-w-sm mx-auto">
+        <div className="text-center py-14 sm:py-16 rounded-2xl bg-[#0c0c10] p-6 sm:p-8 border border-white/[0.08] space-y-3">
+          <Music2 className="w-10 h-10 mx-auto text-zinc-600" />
+          <h3 className="font-display text-lg font-semibold text-white">Aucune radio trouvée</h3>
+          <p className="text-zinc-400 text-sm max-w-sm mx-auto">
             Aucun résultat ne correspond à votre recherche ou catégorie.
           </p>
           <button
+            type="button"
             onClick={() => {
               setSearch('');
               setSelectedCategory('all');
             }}
-            className="px-4 py-2 bg-[#E50914] hover:bg-[#F40612] rounded-xl text-xs font-bold text-white transition cursor-pointer"
+            className="mt-2 h-11 min-h-[44px] px-5 bg-[#E50914] hover:bg-[#F40612] rounded-xl text-sm font-semibold text-white transition-colors"
           >
             Réinitialiser les filtres
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-3.5">
           {displayedStations.map((station) => {
             const isCurrent = currentTrack?.id === station.id;
+            const isActivePlaying = isCurrent && isPlaying;
             const isFav = favorites.includes(station.id);
+
+            const metaParts = [
+              station.group || 'Généraliste',
+              station.country ? station.country.toUpperCase() : null,
+              station.language || null
+            ].filter(Boolean) as string[];
 
             return (
               <div
                 key={station.id}
                 onClick={() => handleStationClick(station)}
-                className={`p-3.5 rounded-2xl glass-strong border transition-all cursor-pointer group flex items-center justify-between gap-3 relative overflow-hidden ${
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleStationClick(station);
+                  }
+                }}
+                tabIndex={0}
+                role="button"
+                className={`p-3 sm:p-3.5 rounded-2xl border transition-all active:scale-[0.99] cursor-pointer group flex items-center justify-between gap-2.5 sm:gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] touch-manipulation ${
                   isCurrent
-                    ? 'border-[#E50914] shadow-[0_0_20px_rgba(229,9,20,0.35)] bg-red-950/30'
-                    : 'border-white/[0.08] hover:border-white/25 hover:bg-white/[0.06]'
+                    ? 'bg-[#170b0e] border-[#E50914]/65'
+                    : 'bg-[#0c0c10] border-white/[0.07] hover:bg-[#131318] hover:border-white/[0.16]'
                 } ${tvMode ? 'tv-focusable' : ''}`}
               >
-                {/* Logo & Title */}
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-12 h-12 rounded-xl glass p-1.5 flex items-center justify-center flex-shrink-0 bg-black/60 group-hover:scale-105 transition-transform border border-white/10 relative">
-                    {station.logo ? (
-                      <img src={station.logo} alt="" className="w-full h-full object-contain" />
-                    ) : (
-                      <Radio className="w-5 h-5 text-white/50" />
-                    )}
+                {/* Station Emblem Icon & Metadata */}
+                <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
+                  <StationIcon
+                    station={station}
+                    size="md"
+                    isPlaying={isActivePlaying}
+                  />
 
-                    {/* Live Equalizer Overlay when active */}
-                    {isCurrent && isPlaying && (
-                      <div className="absolute inset-0 bg-black/70 flex items-end justify-center gap-0.5 p-1 rounded-xl">
-                        {[40, 80, 50, 95].map((h, i) => (
-                          <div
-                            key={i}
-                            className="w-1 bg-red-500 rounded-full animate-pulse"
-                            style={{ height: `${h}%`, animationDelay: `${i * 120}ms` }}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="min-w-0">
-                    <h4 className="font-extrabold text-xs text-white truncate group-hover:text-red-300 transition-colors">
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-display font-semibold text-sm text-zinc-100 group-hover:text-white truncate leading-snug">
                       {station.title}
                     </h4>
-                    <span className="text-[10px] text-white/50 block truncate font-mono mt-0.5">
-                      {station.group || 'Généraliste'}
-                    </span>
+
+                    <div className="flex items-center gap-1.5 text-xs text-zinc-400 truncate mt-0.5">
+                      {metaParts.slice(0, 2).map((part, idx) => (
+                        <React.Fragment key={`${part}-${idx}`}>
+                          {idx > 0 && <span aria-hidden="true" className="text-zinc-600">·</span>}
+                          <span className={idx === 0 ? 'truncate' : 'shrink-0 tabular-nums'}>{part}</span>
+                        </React.Fragment>
+                      ))}
+                    </div>
+
+                    {station.description && (
+                      <p className="text-[11px] text-zinc-500 truncate mt-0.5">
+                        {station.description}
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                {/* Right Action Cluster */}
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  {/* Favorite Toggle */}
+                {/* Right Action Cluster: 44x44 Favorite + 48x48 Play/Pause */}
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleFavorite(station.id);
                     }}
-                    className={`p-1.5 rounded-lg transition ${
-                      isFav ? 'text-amber-400' : 'text-white/20 hover:text-white/60'
+                    className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-colors touch-manipulation ${
+                      isFav
+                        ? 'text-amber-400 bg-amber-500/10'
+                        : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.06]'
                     }`}
                     title={isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                    aria-label={isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
                   >
-                    <Heart className={`w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}`} />
+                    <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
                   </button>
 
-                  {/* Play Button */}
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       handleStationClick(station);
                     }}
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition flex-shrink-0 min-w-[36px] min-h-[36px] cursor-pointer ${
-                      isCurrent && isPlaying
-                        ? 'bg-[#E50914] text-white shadow-md'
-                        : 'glass hover:bg-white/20 text-white/80 hover:text-white'
+                    className={`w-12 h-12 min-w-[48px] min-h-[48px] rounded-xl flex items-center justify-center transition-all active:scale-95 shrink-0 touch-manipulation ${
+                      isActivePlaying
+                        ? 'bg-[#E50914] hover:bg-[#F40612] text-white'
+                        : 'bg-[#17171e] hover:bg-[#22222c] border border-white/[0.08] text-zinc-200 hover:text-white'
                     }`}
+                    title={isActivePlaying ? 'Mettre en pause' : 'Écouter'}
+                    aria-label={isActivePlaying ? 'Mettre en pause' : 'Écouter'}
                   >
-                    {isCurrent && isPlaying ? (
+                    {isActivePlaying ? (
                       <Pause className="w-4 h-4 fill-current" />
                     ) : (
                       <Play className="w-4 h-4 ml-0.5 fill-current" />
@@ -346,13 +579,74 @@ export function RadioPage() {
 
       {/* Pagination Load More */}
       {visibleCount < filteredStations.length && (
-        <div className="flex justify-center pt-6 pb-4">
+        <div className="flex justify-center pt-4 pb-2">
           <button
+            type="button"
             onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-            className="px-6 py-3 rounded-2xl bg-gradient-to-r from-red-600 via-purple-600 to-indigo-600 hover:from-red-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center gap-2 shadow-xl shadow-red-950/40 transition transform active:scale-95 cursor-pointer"
+            className="h-11 min-h-[44px] px-6 rounded-xl bg-[#0e0e13] hover:bg-[#17171f] active:scale-[0.98] border border-white/[0.1] text-white font-medium text-sm transition-all tabular-nums touch-manipulation"
           >
-            <span>Afficher plus de radios ({filteredStations.length - visibleCount} restantes)</span>
+            Afficher plus de stations ({filteredStations.length - visibleCount} restantes)
           </button>
+        </div>
+      )}
+
+      {/* Mobile Sticky Bottom One-Handed Radio Dock when scrolled */}
+      {currentTrack && currentTrack.type === 'radio' && (
+        <div className="md:hidden fixed bottom-[72px] left-3 right-3 z-30 rounded-2xl bg-[#0d0d14]/95 border border-white/[0.14] px-3 py-2 shadow-2xl backdrop-blur-xl flex items-center justify-between gap-2.5">
+          <button
+            type="button"
+            onClick={() => setIsSpatialPlayerOpen(true)}
+            className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
+            title="Ouvrir le lecteur Studio 3D"
+          >
+            <StationIcon
+              station={currentTrack}
+              size="sm"
+              isPlaying={isPlaying}
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-white truncate">
+                {currentTrack.title}
+              </p>
+              <p className="text-[11px] text-[#E50914] font-medium truncate">
+                {isPlaying ? 'En direct' : 'En pause'}
+                {isSpatialEnabled ? ' · Studio 3D' : ''}
+              </p>
+            </div>
+          </button>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsVisualizerOpen(true)}
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-white/[0.05] text-zinc-200 flex items-center justify-center active:scale-95 transition-transform touch-manipulation"
+              aria-label="Visualiseur d'ondes"
+            >
+              <Activity className="w-4 h-4 text-[#E50914]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={togglePlay}
+              className="w-12 h-11 min-w-[48px] min-h-[44px] rounded-xl bg-[#E50914] text-white flex items-center justify-center active:scale-95 transition-transform touch-manipulation"
+              aria-label={isPlaying ? 'Pause' : 'Lecture'}
+            >
+              {isPlaying ? (
+                <Pause className="w-4 h-4 fill-current" />
+              ) : (
+                <Play className="w-4 h-4 ml-0.5 fill-current" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSkipStation(1)}
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-white/[0.05] text-zinc-200 flex items-center justify-center active:scale-95 transition-transform touch-manipulation"
+              aria-label="Station suivante"
+            >
+              <SkipForward className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -369,7 +663,7 @@ export function RadioPage() {
         onClose={() => setIsVisualizerOpen(false)}
       />
 
-      {/* Spatial Audio Standalone Modal */}
+      {/* Spatial Audio Standalone Sheet / Modal */}
       <SpatialAudioPlayer
         isOpen={isSpatialPlayerOpen}
         onClose={() => setIsSpatialPlayerOpen(false)}

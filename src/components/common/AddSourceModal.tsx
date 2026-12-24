@@ -9,8 +9,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Tv,
-  Film,
-  Tv2,
   Radio,
   Globe,
   Layers,
@@ -134,19 +132,19 @@ export function AddSourceModal({ isOpen, onClose, onAdded }: Props) {
         return;
       }
 
-      const finalType = result.type !== 'unsupported' ? result.type : mediaType;
+      const finalType = result.type === 'radio' ? 'radio' : result.type === 'live' ? 'live' : mediaType;
       const newItem: MediaItem = {
         id: `stream-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
         type: finalType,
-        title: customTitle.trim() || result.title || (finalType === 'series' ? 'Série TV' : finalType === 'movie' ? 'Film VOD' : finalType === 'radio' ? 'Radio Web' : 'Canal TV Direct'),
+        title: customTitle.trim() || result.title || (finalType === 'radio' ? 'Radio Web' : 'Canal TV Direct'),
         url: result.url || url.trim(),
         headers: finalHeaders,
         userAgent: userAgent.trim() || undefined,
         referer: referer.trim() || undefined,
         origin: origin.trim() || undefined,
         logo: result.logo,
-        group: result.group || (finalType === 'radio' ? 'Radio' : finalType === 'series' ? 'Séries' : finalType === 'movie' ? 'Films' : 'Personnalisé'),
-        category: result.category || (finalType === 'series' || finalType === 'movie' ? 'cinema' : finalType === 'radio' ? 'music' : 'general')
+        group: result.group || (finalType === 'radio' ? 'Radio' : 'Personnalisé'),
+        category: result.category || (finalType === 'radio' ? 'music' : 'general')
       };
 
       addSource(newItem);
@@ -231,7 +229,7 @@ export function AddSourceModal({ isOpen, onClose, onAdded }: Props) {
   };
   const handlePortalPackAdd = (domain: string) => {
     const items = addPortalPack(domain);
-    setSuccessInfo(`Pack complet ${domain.toUpperCase()} activé (TV, Films, Séries, Radios) !`);
+    setSuccessInfo(`Pack ${domain.toUpperCase()} activé (TV, Radios) !`);
     if (items.length > 0) {
       onAdded?.(items[0]);
     }
@@ -244,13 +242,11 @@ export function AddSourceModal({ isOpen, onClose, onAdded }: Props) {
     setUrl(`https://${domain}`);
     setMediaType(type);
     const domainLabel = domain.toUpperCase();
-    const typeNames: Record<MediaType, string> = {
+    const typeNames: Partial<Record<MediaType, string>> = {
       live: 'TV en direct',
-      movie: 'Films VOD',
-      series: 'Séries TV',
       radio: 'Radios Web'
     };
-    setCustomTitle(`${domainLabel} (${typeNames[type]})`);
+    setCustomTitle(`${domainLabel} (${typeNames[type] || 'TV en Ligne'})`);
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -331,10 +327,10 @@ export function AddSourceModal({ isOpen, onClose, onAdded }: Props) {
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-white flex items-center gap-1.5">
               <Globe className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Portails Multimédia Spéciaux</span>
+              <span>TV en Ligne Rapide</span>
             </span>
             <span className="text-[10px] text-cyan-300 bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded-full font-mono">
-              TV • Films • Séries • Radios
+              TV • Radios
             </span>
           </div>
 
@@ -363,21 +359,21 @@ export function AddSourceModal({ isOpen, onClose, onAdded }: Props) {
                 <span className="text-[10px] text-white/50">Choisissez le mode d'intégration</span>
               </div>
 
-              {/* 1-Click All-in-One Pack button */}
+              {/* 1-Click Pack button */}
               <button
                 type="button"
                 onClick={() => handlePortalPackAdd(selectedPortal)}
                 className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold flex items-center justify-center gap-2 shadow-md transition"
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>Installer le Pack Complet (TV + Films + Séries + Radios)</span>
+                <span>Installer le Pack (TV + Radios)</span>
               </button>
 
               <div className="text-[10px] text-white/40 text-center uppercase tracking-wider font-semibold">
                 ou charger uniquement une section :
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
                   onClick={() => handlePortalSelectType(selectedPortal, 'live')}
@@ -385,24 +381,6 @@ export function AddSourceModal({ isOpen, onClose, onAdded }: Props) {
                 >
                   <Tv className="w-3.5 h-3.5 text-purple-400" />
                   <span>TV Direct</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handlePortalSelectType(selectedPortal, 'movie')}
-                  className="py-1.5 px-1 rounded bg-white/5 hover:bg-cyan-600/40 border border-white/10 text-white text-[11px] font-medium flex flex-col items-center gap-1 transition"
-                >
-                  <Film className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Films</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handlePortalSelectType(selectedPortal, 'series')}
-                  className="py-1.5 px-1 rounded bg-white/5 hover:bg-indigo-600/40 border border-white/10 text-white text-[11px] font-medium flex flex-col items-center gap-1 transition"
-                >
-                  <Tv2 className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>Séries</span>
                 </button>
 
                 <button
@@ -462,8 +440,6 @@ export function AddSourceModal({ isOpen, onClose, onAdded }: Props) {
                 className="w-full px-3 py-2 rounded-xl bg-[#141432] border border-white/10 text-white focus:border-purple-500 outline-none text-sm"
               >
                 <option value="live">📺 TV en direct</option>
-                <option value="movie">🎬 Film / VOD</option>
-                <option value="series">📺 Série TV</option>
                 <option value="radio">📻 Radio / Audio</option>
               </select>
             </div>

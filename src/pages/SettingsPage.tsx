@@ -36,17 +36,23 @@ import {
   Power,
   EyeOff,
   Clock,
-  ArrowRight
+  ArrowRight,
+  Cloud,
+  Moon
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { db } from '../lib/firebase';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { useAppStore, DEFAULT_PROXY_CONFIG, VPN_SERVERS, type GlobalProxyConfig, type VPNServer } from '../store/useAppStore';
 import { useAuthStore } from '../store/useAuthStore';
+import { useSleepTimerStore } from '../store/useSleepTimerStore';
 import { updateUserSubscription, submitPendingPayment } from '../services/analyticsService';
+import { forceCloudPushNow } from '../services/cloudSyncService';
 import { testProxyStreamConnection, type ProxyProbeResult } from '../services/secureStream';
 import { VPNBadge } from '../components/common/VPNBadge';
 import { DnsHelpModal } from '../components/common/DnsHelpModal';
+import { SleepTimerControl, formatSleepCountdown } from '../components/common/SleepTimerControl';
+import { ParentalPinModal } from '../components/common/ParentalPinModal';
 import {
   CURRENT_APP_VERSION,
   getInstalledVersion,
@@ -90,11 +96,31 @@ export function SettingsPage() {
     toggleVPN,
     setVPNServer,
     setVPNProtocol,
-    setVPNKillSwitch
+    setVPNKillSwitch,
+    favorites,
+    playlists,
+    cloudSyncStatus,
+    lastCloudSyncedAt,
+    parentalControl,
+    parentalUnlockedUntil,
+    setParentalControl,
+    lockParentalSession
   } = useAppStore();
+
+  const {
+    endTime: sleepEndTime,
+    remainingSeconds: sleepRemainingSeconds,
+    startTimer: startSleepTimer,
+    cancelTimer: cancelSleepTimer
+  } = useSleepTimerStore();
 
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [showDnsHelp, setShowDnsHelp] = useState(false);
+  const [isSyncingCloudNow, setIsSyncingCloudNow] = useState(false);
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [pinModalMode, setPinModalMode] = useState<'setup' | 'verify'>('setup');
+  const [pendingParentalToggle, setPendingParentalToggle] = useState<(() => void) | null>(null);
+  const [parentalChannelSearch, setParentalChannelSearch] = useState('');
   const [compatTab, setCompatTab] = useState<'android' | 'tv' | 'ios' | 'desktop'>('android');
   const [copiedPlatform, setCopiedPlatform] = useState<string | null>(null);
   const [showPayModal, setShowPayModal] = useState(false);
@@ -353,6 +379,64 @@ export function SettingsPage() {
                 <span>Se déconnecter</span>
               </button>
             </div>
+          </div>
+
+          {/* Synchronisation Cloud multi-appareils */}
+          <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shrink-0">
+                <Cloud className="w-4 h-4" />
+              </div>
+              <div className="space-y-0.5 text-xs">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-bold text-white">Synchronisation Cloud</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
+                      cloudSyncStatus === 'synced'
+                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                        : cloudSyncStatus === 'syncing'
+                        ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
+                        : cloudSyncStatus === 'error'
+                        ? 'bg-red-500/15 border-red-500/35 text-red-300'
+                        : 'bg-white/10 border-white/15 text-zinc-300'
+                    }`}
+                  >
+                    {cloudSyncStatus === 'synced'
+                      ? 'Synchronisé'
+                      : cloudSyncStatus === 'syncing'
+                      ? 'Synchronisation...'
+                      : cloudSyncStatus === 'error'
+                      ? 'Erreur réseau'
+                      : 'En attente'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-white/60">
+                  {sources.filter((s) => !s.id.startsWith('demo-')).length} flux ajoutés · {favorites.length} favoris · {playlists.length} playlists
+                  {lastCloudSyncedAt
+                    ? ` · Dernière synchro à ${new Date(lastCloudSyncedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+                    : ''}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={isSyncingCloudNow || cloudSyncStatus === 'syncing'}
+              onClick={async () => {
+                setIsSyncingCloudNow(true);
+                const ok = await forceCloudPushNow();
+                setIsSyncingCloudNow(false);
+                showToast(
+                  ok
+                    ? 'Favoris, playlists et historique synchronisés dans le cloud !'
+                    : 'Échec de synchronisation cloud. Vérifiez votre connexion.'
+                );
+              }}
+              className="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/35 text-cyan-200 hover:text-white text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-50 shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncingCloudNow || cloudSyncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+              <span>Synchroniser maintenant</span>
+            </button>
           </div>
         </div>
       )}
@@ -1273,30 +1357,80 @@ export function SettingsPage() {
           </div>
         </div>
 
-        {/* Equalizer presets */}
-        <div className="space-y-2 pt-2">
-          <span className="text-xs font-bold text-white/80 block">Égaliseur Acoustique (EQ)</span>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {[
-              { id: 'flat', label: 'Neutre (Flat)' },
-              { id: 'cinema', label: 'Cinéma & Films' },
-              { id: 'voice', label: 'Voix & Dialogues' },
-              { id: 'music', label: 'Musique & Live' }
-            ].map((eq) => (
-              <button
-                key={eq.id}
-                onClick={() => setAudioEqualizer(eq.id as any)}
-                className={`px-3 py-2 rounded-xl text-xs font-medium transition ${
-                  audioEqualizer === eq.id
-                    ? 'bg-[#FF5A5F] text-white shadow-md'
-                    : 'glass text-white/60 hover:text-white'
-                }`}
-              >
-                {eq.label}
-              </button>
-            ))}
+          {/* Equalizer presets */}
+          <div className="space-y-2 pt-2">
+            <span className="text-xs font-bold text-white/80 block">Égaliseur Acoustique (EQ)</span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { id: 'flat', label: 'Neutre (Flat)' },
+                { id: 'cinema', label: 'Cinéma & Films' },
+                { id: 'voice', label: 'Voix & Dialogues' },
+                { id: 'music', label: 'Musique & Live' }
+              ].map((eq) => (
+                <button
+                  key={eq.id}
+                  onClick={() => setAudioEqualizer(eq.id as any)}
+                  className={`px-3 py-2 rounded-xl text-xs font-medium transition ${
+                    audioEqualizer === eq.id
+                      ? 'bg-[#FF5A5F] text-white shadow-md'
+                      : 'glass text-white/60 hover:text-white'
+                  }`}
+                >
+                  {eq.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+
+          {/* Minuterie de veille (Sleep Timer) */}
+          <div className="pt-4 border-t border-white/10 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Moon className="w-4 h-4 text-indigo-400" />
+                <div>
+                  <span className="text-xs font-bold text-white block">Minuterie de veille (TV & Radio)</span>
+                  <span className="text-[11px] text-white/50">
+                    Arrêt automatique avec diminution progressive du volume sur les 15 dernières secondes.
+                  </span>
+                </div>
+              </div>
+              {sleepEndTime && sleepRemainingSeconds > 0 ? (
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 font-mono text-xs font-bold tabular-nums">
+                    {formatSleepCountdown(sleepRemainingSeconds)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      cancelSleepTimer();
+                      showToast('Minuterie de veille annulée.');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-500/35 text-red-200 text-xs font-semibold transition"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              ) : (
+                <SleepTimerControl />
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[15, 30, 45, 60].map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  onClick={() => {
+                    startSleepTimer(mins);
+                    showToast(`Minuterie de veille programmée pour ${mins} minutes.`);
+                  }}
+                  className="px-3 py-2 rounded-xl glass hover:bg-indigo-500/25 border border-white/10 hover:border-indigo-400/40 text-xs font-semibold text-white/85 hover:text-white transition"
+                >
+                  Arrêt dans {mins} min
+                </button>
+              ))}
+            </div>
+          </div>
       </div>
 
 
@@ -1358,6 +1492,280 @@ export function SettingsPage() {
               <p className="text-[11px] text-white/50 leading-relaxed">{engine.desc}</p>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Section: Contrôle Parental par code PIN à 4 chiffres */}
+      <div className="glass-strong rounded-3xl p-6 border border-white/10 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-red-600/20 text-[#E50914] flex items-center justify-center font-bold border border-red-500/30">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm md:text-lg font-bold text-white">Contrôle Parental (Code PIN)</h2>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
+                    parentalControl.enabled && parentalControl.pinHash
+                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                      : 'bg-white/10 border-white/15 text-zinc-400'
+                  }`}
+                >
+                  {parentalControl.enabled && parentalControl.pinHash ? 'ACTIF' : 'INACTIF'}
+                </span>
+              </div>
+              <p className="text-[11px] text-white/55">
+                Verrouillez des catégories, des chaînes précises, TV en Ligne ou l'ajout de flux derrière un code à 4 chiffres.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {parentalControl.enabled && parentalControl.pinHash && Date.now() <= parentalUnlockedUntil && (
+              <button
+                type="button"
+                onClick={() => {
+                  lockParentalSession();
+                  showToast('Session parentale reverrouillée immédiatement.');
+                }}
+                className="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-semibold transition"
+              >
+                Verrouiller maintenant
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                const runSetup = () => {
+                  setPinModalMode('setup');
+                  setPendingParentalToggle(null);
+                  setPinModalOpen(true);
+                };
+                if (parentalControl.pinHash && parentalControl.enabled && Date.now() > parentalUnlockedUntil) {
+                  setPinModalMode('verify');
+                  setPendingParentalToggle(() => runSetup);
+                  setPinModalOpen(true);
+                } else {
+                  runSetup();
+                }
+              }}
+              className="px-4 py-2 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-bold transition shadow-md"
+            >
+              {parentalControl.pinHash ? 'Modifier le code PIN' : 'Configurer un code PIN'}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              if (!parentalControl.pinHash) {
+                setPinModalMode('setup');
+                setPendingParentalToggle(null);
+                setPinModalOpen(true);
+                return;
+              }
+              const toggleEnabled = () => {
+                const next = !parentalControl.enabled;
+                setParentalControl({ enabled: next });
+                showToast(next ? 'Contrôle parental activé.' : 'Contrôle parental désactivé.');
+              };
+              if (parentalControl.enabled && Date.now() > parentalUnlockedUntil) {
+                setPinModalMode('verify');
+                setPendingParentalToggle(() => toggleEnabled);
+                setPinModalOpen(true);
+              } else {
+                toggleEnabled();
+              }
+            }}
+            className={`p-3.5 rounded-2xl border text-left transition flex items-center justify-between gap-2 ${
+              parentalControl.enabled && parentalControl.pinHash
+                ? 'bg-emerald-950/35 border-emerald-500/40 text-white'
+                : 'glass border-white/10 text-white/75'
+            }`}
+          >
+            <div>
+              <span className="text-xs font-bold block">Protection PIN</span>
+              <span className="text-[10px] text-white/50">Activer / Désactiver</span>
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold ${
+                parentalControl.enabled && parentalControl.pinHash
+                  ? 'bg-emerald-500 text-black'
+                  : 'bg-white/10 text-zinc-400'
+              }`}
+            >
+              {parentalControl.enabled && parentalControl.pinHash ? 'ON' : 'OFF'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const togglePortal = () => {
+                const next = !parentalControl.lockPortalBrowser;
+                setParentalControl({ lockPortalBrowser: next });
+              };
+              if (parentalControl.enabled && parentalControl.pinHash && Date.now() > parentalUnlockedUntil) {
+                setPinModalMode('verify');
+                setPendingParentalToggle(() => togglePortal);
+                setPinModalOpen(true);
+              } else {
+                togglePortal();
+              }
+            }}
+            className={`p-3.5 rounded-2xl border text-left transition flex items-center justify-between gap-2 ${
+              parentalControl.lockPortalBrowser
+                ? 'bg-red-950/35 border-red-500/40 text-white'
+                : 'glass border-white/10 text-white/75'
+            }`}
+          >
+            <div>
+              <span className="text-xs font-bold block">Verrouiller TV en Ligne</span>
+              <span className="text-[10px] text-white/50">Code requis pour portails web</span>
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold ${
+                parentalControl.lockPortalBrowser ? 'bg-[#E50914] text-white' : 'bg-white/10 text-zinc-400'
+              }`}
+            >
+              {parentalControl.lockPortalBrowser ? 'BLOQUÉ' : 'LIBRE'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const toggleAdd = () => {
+                setParentalControl({ lockAddSource: !parentalControl.lockAddSource });
+              };
+              if (parentalControl.enabled && parentalControl.pinHash && Date.now() > parentalUnlockedUntil) {
+                setPinModalMode('verify');
+                setPendingParentalToggle(() => toggleAdd);
+                setPinModalOpen(true);
+              } else {
+                toggleAdd();
+              }
+            }}
+            className={`p-3.5 rounded-2xl border text-left transition flex items-center justify-between gap-2 ${
+              parentalControl.lockAddSource
+                ? 'bg-red-950/35 border-red-500/40 text-white'
+                : 'glass border-white/10 text-white/75'
+            }`}
+          >
+            <div>
+              <span className="text-xs font-bold block">Verrouiller ajout de flux</span>
+              <span className="text-[10px] text-white/50">Empêche l'ajout M3U sans PIN</span>
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold ${
+                parentalControl.lockAddSource ? 'bg-[#E50914] text-white' : 'bg-white/10 text-zinc-400'
+              }`}
+            >
+              {parentalControl.lockAddSource ? 'BLOQUÉ' : 'LIBRE'}
+            </span>
+          </button>
+        </div>
+
+        {/* Locked Categories */}
+        <div className="space-y-2">
+          <span className="text-xs font-bold text-white/80 block">
+            Catégories verrouillées ({parentalControl.lockedCategories.length})
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {['Cinéma', 'Sport', 'Actualités', 'Musique', 'Documentaire', 'Généraliste', 'Enfants'].map((cat) => {
+              const selected = parentalControl.lockedCategories.includes(cat);
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => {
+                    const toggleCat = () => {
+                      const next = selected
+                        ? parentalControl.lockedCategories.filter((c) => c !== cat)
+                        : [...parentalControl.lockedCategories, cat];
+                      setParentalControl({ lockedCategories: next });
+                    };
+                    if (parentalControl.enabled && parentalControl.pinHash && Date.now() > parentalUnlockedUntil) {
+                      setPinModalMode('verify');
+                      setPendingParentalToggle(() => toggleCat);
+                      setPinModalOpen(true);
+                    } else {
+                      toggleCat();
+                    }
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
+                    selected
+                      ? 'bg-[#E50914]/25 border-[#E50914]/60 text-white'
+                      : 'bg-white/[0.04] border-white/10 text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {selected && <Lock className="w-3 h-3 text-[#E50914]" />}
+                  <span>{cat}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Specific Locked Channels */}
+        <div className="space-y-2 pt-2 border-t border-white/10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span className="text-xs font-bold text-white/80">
+              Chaînes verrouillées individuellement ({parentalControl.lockedChannelIds.length})
+            </span>
+            <input
+              type="text"
+              value={parentalChannelSearch}
+              onChange={(e) => setParentalChannelSearch(e.target.value)}
+              placeholder="Rechercher une chaîne à verrouiller..."
+              className="h-8 px-3 rounded-lg bg-black/50 border border-white/10 text-xs text-white placeholder-zinc-500 focus:border-[#E50914] outline-none sm:w-64"
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-44 overflow-y-auto pr-1">
+            {sources
+              .filter((s) => s.type === 'live')
+              .filter((s) =>
+                !parentalChannelSearch.trim() ||
+                s.title.toLowerCase().includes(parentalChannelSearch.toLowerCase())
+              )
+              .slice(0, 24)
+              .map((chan) => {
+                const locked = parentalControl.lockedChannelIds.includes(chan.id);
+                return (
+                  <button
+                    key={chan.id}
+                    type="button"
+                    onClick={() => {
+                      const toggleChan = () => {
+                        const next = locked
+                          ? parentalControl.lockedChannelIds.filter((id) => id !== chan.id)
+                          : [...parentalControl.lockedChannelIds, chan.id];
+                        setParentalControl({ lockedChannelIds: next });
+                      };
+                      if (parentalControl.enabled && parentalControl.pinHash && Date.now() > parentalUnlockedUntil) {
+                        setPinModalMode('verify');
+                        setPendingParentalToggle(() => toggleChan);
+                        setPinModalOpen(true);
+                      } else {
+                        toggleChan();
+                      }
+                    }}
+                    className={`px-3 py-2 rounded-xl border text-left text-xs flex items-center justify-between gap-2 transition ${
+                      locked
+                        ? 'bg-[#E50914]/20 border-[#E50914]/50 text-white'
+                        : 'bg-white/[0.03] border-white/[0.07] text-zinc-300 hover:bg-white/[0.07]'
+                    }`}
+                  >
+                    <span className="truncate font-medium">{chan.title}</span>
+                    {locked && <Lock className="w-3.5 h-3.5 text-[#E50914] shrink-0" />}
+                  </button>
+                );
+              })}
+          </div>
         </div>
       </div>
 
@@ -1477,13 +1885,43 @@ export function SettingsPage() {
 
           {compatTab === 'tv' && (
             <div className="space-y-3 animate-fadeIn">
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-white/5 border border-white/10">
-                <div className="w-7 h-7 rounded-lg bg-[#FF5A5F]/20 text-[#FF5A5F] flex items-center justify-center flex-shrink-0 mt-0.5 font-bold text-xs">TV</div>
-                <div>
-                  <h3 className="font-bold text-xs text-white">Optimisé pour Android TV, Box IPTV & Fire TV</h3>
-                  <p className="text-[11px] text-white/60 mt-0.5">
-                    NOVASTREAM intègre un <strong>Mode Télécommande (Smart TV)</strong> complet permettant une navigation fluide à l'aide des flèches directionnelles (D-pad) et du bouton Entrée de votre télécommande.
-                  </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-white/5 border border-white/10">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#E50914]/20 text-[#E50914] flex items-center justify-center flex-shrink-0 mt-0.5 font-bold text-xs">
+                    TV
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-xs text-white">Version Télé 10 pieds (Android TV, Google TV, Apple TV, Box & Fire TV)</h3>
+                    <p className="text-[11px] text-white/60 mt-0.5">
+                      Interface salon grand format avec barre latérale auto-extensible, zapping numérique et navigation 2D complète à la télécommande.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTVMode(!tvMode)}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition ${
+                    tvMode
+                      ? 'bg-white/15 hover:bg-white/25 text-white border border-white/20'
+                      : 'bg-[#E50914] hover:bg-[#F40612] text-white shadow-lg shadow-[#E50914]/25'
+                  }`}
+                >
+                  {tvMode ? 'Quitter la Version Télé' : 'Lancer la Version Télé'}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] text-white/75">
+                <div className="p-2.5 rounded-xl bg-black/30 border border-white/10">
+                  <span className="font-mono font-bold text-white block">Flèches + OK</span>
+                  <span className="text-white/50">Navigation 2D et sélection</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-black/30 border border-white/10">
+                  <span className="font-mono font-bold text-white block">▲ / ▼ ou 0–9</span>
+                  <span className="text-white/50">Zapping direct de chaîne</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-black/30 border border-white/10">
+                  <span className="font-mono font-bold text-white block">I / M / Retour</span>
+                  <span className="text-white/50">Infos EPG, Mosaïque, Retour</span>
                 </div>
               </div>
             </div>
@@ -1693,6 +2131,25 @@ export function SettingsPage() {
           </div>
         </div>
       </div>
+
+      <ParentalPinModal
+        isOpen={pinModalOpen}
+        mode={pinModalMode}
+        onClose={() => {
+          setPinModalOpen(false);
+          setPendingParentalToggle(null);
+        }}
+        onSuccess={() => {
+          setPinModalOpen(false);
+          if (pendingParentalToggle) {
+            const fn = pendingParentalToggle;
+            setPendingParentalToggle(null);
+            fn();
+          } else if (pinModalMode === 'setup') {
+            showToast('Code PIN parental enregistré et activé.');
+          }
+        }}
+      />
     </div>
   );
 }

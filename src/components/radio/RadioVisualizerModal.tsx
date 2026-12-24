@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAudioStore } from '../../store/useAudioStore';
 import { useAppStore, type MediaItem } from '../../store/useAppStore';
+import { StationIcon } from './StationIcon';
 
 type VisualizerStyle = 'waves' | 'pulsar' | 'vfd';
 
@@ -267,64 +268,71 @@ export function RadioVisualizerModal({ isOpen, onClose }: Props) {
             </div>
           </div>
 
-          {/* Style Switcher Pills & Actions */}
+          {/* Style Switcher & Actions (All 44px+ touch targets) */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <div className="flex items-center gap-0.5 sm:gap-1 p-0.5 sm:p-1 rounded-xl bg-black/60 border border-white/10">
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-black/60 border border-white/10">
               <button
+                type="button"
                 onClick={() => setStyle('waves')}
-                className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-semibold flex items-center gap-1 transition ${
+                className={`min-h-[40px] sm:min-h-[36px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition touch-manipulation ${
                   style === 'waves'
                     ? 'bg-[#E50914] text-white shadow-md'
                     : 'text-white/60 hover:text-white'
                 }`}
                 title="Ondes Cinéma"
               >
-                <Waves className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <Waves className="w-4 h-4" />
                 <span className="hidden sm:inline">Ondes</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => setStyle('pulsar')}
-                className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-semibold flex items-center gap-1 transition ${
+                className={`min-h-[40px] sm:min-h-[36px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition touch-manipulation ${
                   style === 'pulsar'
                     ? 'bg-[#E50914] text-white shadow-md'
                     : 'text-white/60 hover:text-white'
                 }`}
                 title="Pulsar Cosmique"
               >
-                <Disc3 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <Disc3 className="w-4 h-4" />
                 <span className="hidden sm:inline">Pulsar</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => setStyle('vfd')}
-                className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-semibold flex items-center gap-1 transition ${
+                className={`min-h-[40px] sm:min-h-[36px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition touch-manipulation ${
                   style === 'vfd'
                     ? 'bg-[#E50914] text-white shadow-md'
                     : 'text-white/60 hover:text-white'
                 }`}
                 title="Studio VFD"
               >
-                <Activity className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <Activity className="w-4 h-4" />
                 <span className="hidden sm:inline">Studio</span>
               </button>
             </div>
 
             {/* Top Actions */}
             <button
+              type="button"
               onClick={toggleFullscreen}
-              className="p-1.5 sm:p-2 rounded-xl glass hover:bg-white/10 text-white/70 hover:text-white transition shrink-0 hidden xs:flex items-center justify-center min-w-[34px] min-h-[34px]"
+              className="rounded-xl glass hover:bg-white/10 text-white/70 hover:text-white transition shrink-0 hidden sm:flex items-center justify-center min-w-[44px] min-h-[44px] touch-manipulation"
               title="Plein écran"
+              aria-label="Plein écran"
             >
-              <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <Maximize2 className="w-4 h-4" />
             </button>
 
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 sm:p-2 rounded-xl glass hover:bg-white/10 text-white/70 hover:text-white transition shrink-0 flex items-center justify-center min-w-[34px] min-h-[34px]"
+              className="rounded-xl glass hover:bg-white/10 text-white/70 hover:text-white transition shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] touch-manipulation"
               title="Fermer"
+              aria-label="Fermer"
             >
-              <X className="w-4 h-4 sm:w-5 sm:h-5" />
+              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -334,45 +342,45 @@ export function RadioVisualizerModal({ isOpen, onClose }: Props) {
           {/* Dynamic HTML5 Canvas */}
           <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
 
-          {/* Central Overlay Album / Station Artwork */}
-          <div className="relative z-10 flex flex-col items-center text-center p-3 sm:p-4 max-w-md pointer-events-none">
-            <div className="w-20 h-20 xs:w-24 xs:h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 rounded-2xl sm:rounded-3xl glass p-2 sm:p-3 border border-white/20 shadow-2xl flex items-center justify-center mb-2.5 sm:mb-4 bg-black/50 accent-glow backdrop-blur-xl">
-              {currentTrack?.logo ? (
-                <img
-                  src={currentTrack.logo}
-                  alt={currentTrack.title}
-                  className="w-full h-full object-contain rounded-xl sm:rounded-2xl"
+          {/* Central Overlay Station Artwork */}
+          <div className="relative z-10 flex flex-col items-center text-center p-4 max-w-md pointer-events-none">
+            <div className="mb-4 shadow-2xl">
+              {currentTrack ? (
+                <StationIcon
+                  station={currentTrack}
+                  size="xl"
+                  isPlaying={isPlaying}
+                  className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-3xl"
                 />
               ) : (
-                <Radio className="w-8 h-8 sm:w-12 sm:h-12 md:w-14 md:h-14 text-[#E50914]" />
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl glass border border-white/20 flex items-center justify-center bg-black/50">
+                  <Radio className="w-10 h-10 text-[#E50914]" />
+                </div>
               )}
             </div>
 
-            <h3 className="text-base sm:text-xl md:text-2xl font-black text-white drop-shadow-lg tracking-tight truncate max-w-xs sm:max-w-md">
+            <h3 className="text-lg sm:text-xl md:text-2xl font-black text-white drop-shadow-lg tracking-tight truncate max-w-xs sm:max-w-md">
               {currentTrack?.title || 'Aucune radio sélectionnée'}
             </h3>
-            <p className="text-[11px] sm:text-xs md:text-sm text-[#A1A1A6] mt-0.5 sm:mt-1 max-w-xs sm:max-w-sm drop-shadow truncate">
+            <p className="text-xs md:text-sm text-[#A1A1A6] mt-1 max-w-xs sm:max-w-sm drop-shadow truncate">
               {currentTrack?.description || 'Diffusion live en continu'}
             </p>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 mt-2 sm:mt-3 font-mono text-[9px] sm:text-[10px]">
-              <span className="px-2 py-0.5 rounded-full bg-black/60 border border-white/10 text-white/60">
-                128 KBPS • STEREO HD
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-emerald-300">
-                ● FLUX DIRECT
-              </span>
+            <div className="flex items-center gap-2 mt-2.5 font-mono text-[10px]">
+              <span className="text-white/60">128 KBPS · STEREO HD</span>
+              <span className="text-white/30" aria-hidden="true">·</span>
+              <span className="text-emerald-300">FLUX DIRECT</span>
             </div>
           </div>
         </div>
 
-        {/* Bottom Playback & Tuning Bar */}
-        <div className="p-3 sm:p-4 md:p-6 border-t border-white/[0.08] bg-black/60 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 z-20">
+        {/* Bottom Playback & Tuning Bar (Touch-Ergonomic) */}
+        <div className="p-3.5 sm:p-4 md:p-6 border-t border-white/[0.08] bg-black/70 backdrop-blur-md flex flex-col md:flex-row items-center justify-between gap-3.5 sm:gap-4 z-20">
           {/* Sensitivity slider */}
-          <div className="flex items-center gap-2 text-xs text-white/60 w-full sm:w-auto justify-between sm:justify-start">
-            <div className="flex items-center gap-1.5">
-              <Sliders className="w-3.5 h-3.5 text-[#E50914] shrink-0" />
-              <span className="text-[10px] sm:text-[11px] font-mono">Sensibilité :</span>
+          <div className="flex items-center gap-2.5 text-xs text-white/70 w-full md:w-auto justify-between md:justify-start">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Sliders className="w-4 h-4 text-[#E50914] shrink-0" />
+              <span className="text-xs font-mono">Sensibilité</span>
             </div>
             <input
               type="range"
@@ -381,43 +389,52 @@ export function RadioVisualizerModal({ isOpen, onClose }: Props) {
               step="0.1"
               value={sensitivity}
               onChange={(e) => setSensitivity(parseFloat(e.target.value))}
-              className="w-24 sm:w-28 accent-[#E50914] h-1.5 bg-white/10 rounded-lg cursor-pointer"
+              className="flex-1 md:w-28 accent-[#E50914] h-2.5 bg-white/15 rounded-lg cursor-pointer"
+              aria-label="Sensibilité du visualiseur"
             />
           </div>
 
-          {/* Central Controls: Prev / Play-Pause / Next */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          {/* Central Controls: Prev (48px) / Play-Pause (56px) / Next (48px) */}
+          <div className="flex items-center justify-center gap-4 w-full md:w-auto">
             <button
+              type="button"
               onClick={handlePrevStation}
-              className="p-2 sm:p-2.5 rounded-xl glass hover:bg-white/10 text-white transition active:scale-95 min-w-[38px] min-h-[38px] flex items-center justify-center cursor-pointer"
+              className="rounded-xl glass hover:bg-white/10 text-white transition active:scale-95 min-w-[48px] min-h-[48px] flex items-center justify-center cursor-pointer touch-manipulation"
               title="Station précédente"
+              aria-label="Station précédente"
             >
-              <SkipBack className="w-4 h-4 sm:w-5 sm:h-5" />
+              <SkipBack className="w-5 h-5" />
             </button>
 
             <button
+              type="button"
               onClick={togglePlay}
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#E50914] hover:bg-[#F40612] text-white flex items-center justify-center shadow-xl shadow-red-950/50 transition-all transform active:scale-95 accent-glow cursor-pointer"
+              className="w-14 h-14 min-w-[56px] min-h-[56px] rounded-2xl bg-[#E50914] hover:bg-[#F40612] text-white flex items-center justify-center shadow-xl shadow-red-950/50 transition-all transform active:scale-95 accent-glow cursor-pointer touch-manipulation"
               title={isPlaying ? 'Pause' : 'Lecture'}
+              aria-label={isPlaying ? 'Pause' : 'Lecture'}
             >
-              {isPlaying ? <Pause className="w-5 h-5 sm:w-6 sm:h-6" /> : <Play className="w-5 h-5 sm:w-6 sm:h-6 ml-0.5 fill-current" />}
+              {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 ml-0.5 fill-current" />}
             </button>
 
             <button
+              type="button"
               onClick={handleNextStation}
-              className="p-2 sm:p-2.5 rounded-xl glass hover:bg-white/10 text-white transition active:scale-95 min-w-[38px] min-h-[38px] flex items-center justify-center cursor-pointer"
+              className="rounded-xl glass hover:bg-white/10 text-white transition active:scale-95 min-w-[48px] min-h-[48px] flex items-center justify-center cursor-pointer touch-manipulation"
               title="Station suivante"
+              aria-label="Station suivante"
             >
-              <SkipForward className="w-4 h-4 sm:w-5 sm:h-5" />
+              <SkipForward className="w-5 h-5" />
             </button>
           </div>
 
           {/* Volume Control */}
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+          <div className="flex items-center gap-2.5 w-full md:w-auto justify-between md:justify-end">
             <button
+              type="button"
               onClick={toggleMute}
-              className="p-2 rounded-lg hover:bg-white/10 text-white/70 hover:text-white transition shrink-0"
+              className="rounded-xl bg-white/[0.06] hover:bg-white/15 text-white/80 hover:text-white transition shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center touch-manipulation"
               title={isMuted ? 'Activer le son' : 'Couper le son'}
+              aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
             >
               {isMuted || volume === 0 ? (
                 <VolumeX className="w-4 h-4 text-red-400" />
@@ -432,7 +449,8 @@ export function RadioVisualizerModal({ isOpen, onClose }: Props) {
               step="0.05"
               value={isMuted ? 0 : volume}
               onChange={(e) => setVolume(parseFloat(e.target.value))}
-              className="w-full sm:w-24 accent-[#E50914] h-1.5 bg-white/10 rounded-lg cursor-pointer"
+              className="flex-1 md:w-28 accent-[#E50914] h-2.5 bg-white/15 rounded-lg cursor-pointer"
+              aria-label="Volume radio"
             />
           </div>
         </div>

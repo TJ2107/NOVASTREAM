@@ -3,11 +3,9 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   Home,
   Tv,
-  Film,
   Radio,
   Menu,
   X,
-  Tv2,
   Grid2X2,
   Globe,
   Smartphone,
@@ -35,17 +33,15 @@ export function BottomNav() {
   const primaryTabs = [
     { to: '/', icon: Home, label: 'Accueil' },
     { to: '/tv', icon: Tv, label: 'TV' },
-    { to: '/movies', icon: Film, label: 'Films' },
+    { to: '/browser', icon: Globe, label: 'TV en Ligne' },
     { to: '/radio', icon: Radio, label: 'Radios' }
   ];
 
-  const secondaryPaths = ['/series', '/multiview', '/browser', '/duo', '/library', '/settings', '/admin'];
+  const secondaryPaths = ['/multiview', '/duo', '/library', '/settings', '/admin'];
   const isMoreActive = secondaryPaths.some((p) => location.pathname.startsWith(p));
 
   const secondaryLinks = [
-    { to: '/series', icon: Tv2, label: 'Séries TV' },
     { to: '/multiview', icon: Grid2X2, label: 'Mode Mosaïque' },
-    { to: '/browser', icon: Globe, label: 'Portails web' },
     { to: '/duo', icon: Smartphone, label: 'Duo multi-écrans' },
     { to: '/library', icon: Library, label: 'Bibliothèque' },
     ...(isAdmin ? [{ to: '/admin', icon: ShieldAlert, label: 'Administration' }] : []),

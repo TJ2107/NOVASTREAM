@@ -62,6 +62,24 @@ export const DEFAULT_PROXY_CONFIG: GlobalProxyConfig = {
   customHeadersList: []
 };
 
+export interface ParentalControlConfig {
+  enabled: boolean;
+  pinHash: string | null;
+  lockedCategories: string[];
+  lockPortalBrowser: boolean;
+  lockAddSource: boolean;
+  lockedChannelIds: string[];
+}
+
+export const DEFAULT_PARENTAL_CONTROL: ParentalControlConfig = {
+  enabled: false,
+  pinHash: null,
+  lockedCategories: [],
+  lockPortalBrowser: false,
+  lockAddSource: false,
+  lockedChannelIds: []
+};
+
 export interface VPNServer {
   id: string;
   country: string;
@@ -592,6 +610,49 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     description: 'Toute l\'actualité sportive africaine : football, compétitions continentales, analyses et interviews.'
   },
   {
+    id: 'demo-drtv-congo',
+    name: 'DRTV International (Congo)',
+    title: 'DRTV International - La Télévision du Congo',
+    url: 'https://video.drtv.cg/live/drtv_live/index.m3u8',
+    alternativeUrls: [
+      'https://stream.berosat.live/hls/drtv-international/drtv-international.m3u8',
+      'https://uvotv-aniview.global.ssl.fastly.net/hls/live/2119692/drtv/playlist.m3u8'
+    ],
+    type: 'live',
+    group: 'Afrique & Congo',
+    category: 'general',
+    country: 'CG',
+    language: 'Français / Lingala',
+    description: 'Digital Radio Télévision (DRTV) International : actualités, culture, magazines et divertissement de Pointe-Noire et Brazzaville.'
+  },
+  {
+    id: 'demo-rtnc-rdc',
+    name: 'RTNC (RDC)',
+    title: 'RTNC - Radio Télévision Nationale Congolaise',
+    url: 'https://uvotv-aniview.global.ssl.fastly.net/hls/live/2119692/rtnc1/playlist.m3u8',
+    alternativeUrls: [
+      'https://stream.berosat.live/hls/rtnc-rdc/rtnc-rdc.m3u8'
+    ],
+    type: 'live',
+    group: 'Afrique & Congo',
+    category: 'general',
+    country: 'CD',
+    language: 'Français / Lingala / Swahili',
+    description: 'La chaîne nationale officielle de la République Démocratique du Congo : journaux télévisés, institutions et grand direct de Kinshasa.'
+  },
+  {
+    id: 'demo-tele-congo',
+    name: 'Télé Congo (Brazzaville)',
+    title: 'Télé Congo Direct',
+    url: 'https://stream.berosat.live/hls/tele-congo/tele-congo.m3u8',
+    type: 'live',
+    group: 'Afrique & Congo',
+    category: 'general',
+    country: 'CG',
+    language: 'Français / Kituba / Lingala',
+    description: 'La chaîne publique de la République du Congo en direct de Brazzaville.'
+  },
+  {
     id: 'demo-evitv',
     name: 'EVI TV (RDC)',
     title: 'EVI TV Direct Kinshasa',
@@ -829,6 +890,7 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     name: 'RFI Monde',
     title: 'RFI - Radio France Internationale',
     url: 'https://rfimonde64k.ice.infomaniak.ch/rfimonde-64.mp3',
+    alternativeUrls: ['https://rfiafrique64k.ice.infomaniak.ch/rfiafrique-64.mp3'],
     type: 'radio',
     group: 'Actualités',
     category: 'news',
@@ -839,24 +901,27 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
   },
   {
     id: 'demo-radio-congo',
-    name: 'Radio Congo (Brazzaville)',
-    title: 'Radio Congo 98.8 FM (Direct Brazzaville)',
-    url: 'https://stream.zeno.fm/f3e8k5v9t0uv',
-    alternativeUrls: ['https://icecast.radiocongo.cg/live.mp3'],
+    name: 'Radio Culture +242 (Brazzaville)',
+    title: 'Radio Culture +242 (Direct Brazzaville)',
+    url: 'https://listen.radioking.com/radio/654067/stream/717661',
+    alternativeUrls: [
+      'https://listen.radioking.com/radio/437315/stream/491360',
+      'https://african1paris.ice.infomaniak.ch/african1paris-128.mp3'
+    ],
     type: 'radio',
     group: 'Afrique & Congo',
     category: 'general',
     country: 'CG',
     language: 'Français / Lingala',
     logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Republic_of_the_Congo.svg/320px-Flag_of_the_Republic_of_the_Congo.svg.png',
-    description: 'La radio nationale publique de la République du Congo en direct de Brazzaville : programmes, informations et culture.'
+    description: 'Culture, informations, rumba congolaise et programmes en direct de Brazzaville.'
   },
   {
     id: 'demo-okapi',
     name: 'Radio Okapi (RDC)',
     title: 'Radio Okapi - La Voix de la Paix en RDC',
-    url: 'https://radiookapi.ice.infomaniak.ch/radiookapi-128.mp3',
-    alternativeUrls: ['https://stream.zeno.fm/0rq2k8p39duuv'],
+    url: 'https://servidor30-5.brlogic.com:7090/live',
+    alternativeUrls: ['https://stream.ouraganbox.cc/listen/ouragan/radio.mp3'],
     type: 'radio',
     group: 'Afrique & Congo',
     category: 'news',
@@ -865,13 +930,13 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
     description: 'La radio de référence en République Démocratique du Congo : actualités nationales, reportages des provinces et émissions interactives.'
   },
-  // Radios Congo & RDC (conservées intactes)
+  // Radios Congo & RDC (flux vérifiés)
   {
     id: 'demo-topcongo-radio',
     name: 'Top Congo FM 88.4',
     title: 'Top Congo FM 88.4 Kinshasa',
     url: 'https://topcongofm2.ice.infomaniak.ch/topcongofm2-64.mp3',
-    alternativeUrls: ['http://rs1.radiostreamer.com:8000/;'],
+    alternativeUrls: ['http://topcongofm2.ice.infomaniak.ch/topcongofm2-64.mp3'],
     type: 'radio',
     group: 'Afrique & Congo',
     category: 'news',
@@ -882,9 +947,10 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
   },
   {
     id: 'demo-bone-fm',
-    name: 'B-One FM (87.8)',
-    title: 'B-One FM 87.8 Kinshasa',
-    url: 'https://stream.zeno.fm/8x93a21w21zuv',
+    name: 'Ouragan FM (Kinshasa)',
+    title: 'Ouragan FM Kinshasa (RDC)',
+    url: 'https://stream.ouraganbox.cc/listen/ouragan/radio.mp3',
+    alternativeUrls: ['https://stream-204.surfernetwork.com/znnewqpvi8tuv'],
     type: 'radio',
     group: 'Afrique & Congo',
     category: 'news',
@@ -895,35 +961,74 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
   },
   {
     id: 'demo-radio-liberte',
-    name: 'Radio Liberté Kinshasa',
-    title: 'Radio Liberté Kinshasa (RDC)',
-    url: 'https://stream.zeno.fm/m9b6k4389zhvv',
+    name: 'Radio Time Kinshasa',
+    title: 'Radio Time Kinshasa (RDC)',
+    url: 'https://stream-204.surfernetwork.com/znnewqpvi8tuv',
+    alternativeUrls: ['https://zoka.radioca.st/stream'],
     type: 'radio',
     group: 'Afrique & Congo',
     category: 'general',
     country: 'CD',
     language: 'Français / Lingala',
     logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
-    description: 'Radio généraliste et indépendante de Kinshasa : tribunes d\'expression citoyenne et rumba congolaise.'
+    description: 'Radio généraliste de Kinshasa : tribunes d\'expression citoyenne, magazines et rumba congolaise.'
+  },
+  {
+    id: 'demo-trace-fm',
+    name: 'Trace FM',
+    title: 'Trace FM - The #1 Urban Hit Music Station',
+    url: 'http://tracefmreunion.ice.infomaniak.ch/tracefmreunion-192.aac',
+    alternativeUrls: [
+      'http://stream.trace.tv/trace_fm_ci-midfi.aac',
+      'https://trace.ice.infomaniak.ch/trace-128.mp3'
+    ],
+    type: 'radio',
+    group: 'Musique',
+    category: 'music',
+    country: 'FR',
+    language: 'Français',
+    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Trace_logo_2016.svg/320px-Trace_logo_2016.svg.png',
+    description: 'Le meilleur des hits urbains, hip-hop, R&B, afrobeat et dancehall 24h/24.'
+  },
+  {
+    id: 'demo-yakala-fm',
+    name: 'Yakala FM (Congo)',
+    title: 'Yakala FM - Pointe-Noire & Congo',
+    url: 'https://zenoplay.zenomedia.com/s/y78w2Cg5',
+    alternativeUrls: [
+      'https://stream.zeno.fm/y78w2Cg5'
+    ],
+    type: 'radio',
+    group: 'Afrique & Congo',
+    category: 'general',
+    country: 'CG',
+    language: 'Français / Lingala',
+    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Republic_of_the_Congo.svg/320px-Flag_of_the_Republic_of_the_Congo.svg.png',
+    description: 'La station dynamique de Pointe-Noire en République du Congo : musiques urbaines, rumba, actualités et divertissement.'
   },
   {
     id: 'demo-radio-kivu1',
-    name: 'Radio Kivu 1',
-    title: 'Radio Kivu 1 (La Voix du Grand Kivu)',
-    url: 'https://stream.zeno.fm/kpm2c1y74zquv',
+    name: 'Radio Moto Kivu (RDC)',
+    title: 'Radio Moto Butembo-Beni & Grand Kivu',
+    url: 'https://radio4.pro-fhi.net/live/RadioMotoButemboBeni',
+    alternativeUrls: [
+      'https://stream-179.surfernetwork.com/fggeivo12mruv',
+      'https://stream-155.zeno.fm/ide8zzvajbcvv'
+    ],
     type: 'radio',
     group: 'Afrique & Congo',
     category: 'news',
     country: 'CD',
     language: 'Français / Swahili',
     logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Democratic_Republic_of_the_Congo.svg/320px-Flag_of_the_Democratic_Republic_of_the_Congo.svg.png',
-    description: 'La grande radio de l\'Est de la RDC : actualités du Nord-Kivu, Sud-Kivu, sécurité et vie provinciale.'
+    description: 'La grande radio de l\'Est de la RDC : actualités du Nord-Kivu, Sud-Kivu et vie provinciale.'
   },
   {
     id: 'demo-radio-muinda',
-    name: 'Radio Muinda (Brazzaville)',
-    title: 'Radio Muinda la Clarté du Congo',
-    url: 'https://stream.zeno.fm/gvhb87p4y0uv',
+    name: 'Radio Universelle (Brazzaville)',
+    title: 'Radio Universelle Brazzaville (Congo)',
+    url: 'https://listen.radioking.com/radio/437315/stream/491360',
+    alternativeUrls: ['https://listen.radioking.com/radio/654067/stream/717661'],
     type: 'radio',
     group: 'Afrique & Congo',
     category: 'general',
@@ -934,16 +1039,17 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
   },
   {
     id: 'demo-radio-mucodec',
-    name: 'Radio Mucodec (Congo)',
-    title: 'Radio Mucodec FM Brazzaville',
-    url: 'https://stream.zeno.fm/2k116uvq21zuv',
+    name: 'Africa Radio (Congo & Afrique)',
+    title: 'Africa Radio - La Voix de l\'Afrique',
+    url: 'https://african1paris.ice.infomaniak.ch/african1paris-128.mp3',
+    alternativeUrls: ['https://rfiafrique64k.ice.infomaniak.ch/rfiafrique-64.mp3'],
     type: 'radio',
     group: 'Afrique & Congo',
     category: 'general',
     country: 'CG',
     language: 'Français',
     logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_of_the_Republic_of_the_Congo.svg/320px-Flag_of_the_Republic_of_the_Congo.svg.png',
-    description: 'Radio d\'information économique, solidarité, mutualisme et culture en République du Congo.'
+    description: 'Actualités africaines, débats panafricains, culture urbaine et musiques d\'Afrique centrale et de l\'Ouest.'
   },
   // ==========================================
   // 🎵 MUSIQUE (Chaînes TV Musicales Vérifiées)
@@ -1077,6 +1183,10 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     name: 'NRJ Direct',
     title: 'NRJ (Hit Music Only)',
     url: 'https://scdn.nrjaudio.fm/audio1/fr/30001/mp3_128.mp3',
+    alternativeUrls: [
+      'https://streaming.nrjaudio.fm/oumvmk8fnozc?origine=playernrj',
+      'https://streaming.nrjaudio.fm/ou7xugf3s5gi'
+    ],
     type: 'radio',
     group: 'Europe & France',
     category: 'music',
@@ -1089,7 +1199,10 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     id: 'demo-nostalgie-fr',
     name: 'Nostalgie',
     title: 'Nostalgie (Les Plus Grands Tubes)',
-    url: 'https://scdn.nrjaudio.fm/audio1/fr/30601/mp3_128.mp3',
+    url: 'https://streaming.nrjaudio.fm/oug7girb92oc?origine=tingfm',
+    alternativeUrls: [
+      'https://streaming.nrjaudio.fm/oua8a3w2dqao?origine=playernostalgie'
+    ],
     type: 'radio',
     group: 'Europe & France',
     category: 'music',
@@ -1167,7 +1280,8 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     id: 'demo-rtbf-lapremiere',
     name: 'RTBF La Première',
     title: 'RTBF La 1ère (Belgique)',
-    url: 'https://radios.rtbf.be/laprem-128.mp3',
+    url: 'https://radios.rtbf.be/laprem1ere-64.aac',
+    alternativeUrls: ['http://radios.rtbf.be/laprem1erebxl-128.mp3'],
     type: 'radio',
     group: 'Europe & France',
     category: 'news',
@@ -1193,7 +1307,7 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     id: 'demo-radio-nova',
     name: 'Radio Nova',
     title: 'Radio Nova (Le Grand Mix)',
-    url: 'https://radionova.ice.infomaniak.ch/radionova-256.mp3',
+    url: 'https://novazz.ice.infomaniak.ch/novazz-128.mp3',
     type: 'radio',
     group: 'Europe & France',
     category: 'music',
@@ -1271,7 +1385,8 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     id: 'demo-chantefrance',
     name: 'Chante France',
     title: 'Chante France (100% Chanson Française)',
-    url: 'https://stream.chantefrance.com/chante_france-128.mp3',
+    url: 'http://stream.chantefrance.com/Chante_France',
+    alternativeUrls: ['http://stream1.chantefrance.com/cf-80'],
     type: 'radio',
     group: 'Musique',
     category: 'music',
@@ -1285,12 +1400,16 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     name: 'SomaFM Groove Salad',
     title: 'SomaFM Groove Salad (Ambient & Chill)',
     url: 'https://ice1.somafm.com/groovesalad-128-mp3',
+    alternativeUrls: [
+      'https://ice2.somafm.com/groovesalad-128-mp3',
+      'http://radio.stereoscenic.com/asp-h',
+      'https://0n-chillout.radionetz.de/0n-chillout.aac'
+    ],
     type: 'radio',
     group: 'Musique',
     category: 'music',
     country: 'US',
     language: 'Anglais',
-    logo: 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=320&auto=format&fit=crop&q=80',
     description: 'Downtempo, chill-out et ambient électronique de San Francisco sans publicité commerciale.'
   },
   {
@@ -1298,12 +1417,15 @@ export const INITIAL_DEMO_SOURCES: MediaItem[] = [
     name: 'SomaFM DEF CON Radio',
     title: 'SomaFM DEF CON (Cyber Hacker Beats)',
     url: 'https://ice1.somafm.com/defcon-128-mp3',
+    alternativeUrls: [
+      'https://ice4.somafm.com/defcon-128-aac',
+      'http://radio.stereoscenic.com/mod-h'
+    ],
     type: 'radio',
     group: 'Musique',
     category: 'music',
     country: 'US',
     language: 'Anglais',
-    logo: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=320&auto=format&fit=crop&q=80',
     description: 'Musique électronique et cyber beats pour passionnés de cybersécurité et technologie.'
   },
 
@@ -1413,6 +1535,28 @@ interface AppState {
   proxyConfig: GlobalProxyConfig;
   setProxyConfig: (config: Partial<GlobalProxyConfig>) => void;
   resetProxyConfig: () => void;
+
+  // Parental Control with 4-digit PIN
+  parentalControl: ParentalControlConfig;
+  parentalUnlockedUntil: number;
+  setParentalControl: (partial: Partial<ParentalControlConfig>) => void;
+  unlockParentalSession: (minutes?: number) => void;
+  lockParentalSession: () => void;
+
+  // Cloud Sync metadata & actions
+  cloudUpdatedAt: number;
+  lastCloudSyncedAt: number | null;
+  cloudSyncStatus: 'idle' | 'syncing' | 'synced' | 'error';
+  setCloudSyncMeta: (meta: { status?: 'idle' | 'syncing' | 'synced' | 'error'; lastSyncedAt?: number | null }) => void;
+  applyRemoteSyncData: (payload: {
+    customSources?: MediaItem[];
+    favorites?: string[];
+    playlists?: Playlist[];
+    continueWatching?: Record<string, number>;
+    history?: MediaItem[];
+    parentalControl?: ParentalControlConfig;
+    updatedAt?: number;
+  }) => void;
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1518,36 +1662,81 @@ export const useAppStore = create<AppState>()(
         proxyConfig: { ...s.proxyConfig, ...config }
       })),
       resetProxyConfig: () => set({ proxyConfig: DEFAULT_PROXY_CONFIG }),
+
+      // Parental Control with 4-digit PIN
+      parentalControl: DEFAULT_PARENTAL_CONTROL,
+      parentalUnlockedUntil: 0,
+      setParentalControl: (partial) => set((s) => ({
+        parentalControl: { ...s.parentalControl, ...partial },
+        cloudUpdatedAt: Date.now()
+      })),
+      unlockParentalSession: (minutes = 20) => set({
+        parentalUnlockedUntil: Date.now() + minutes * 60 * 1000
+      }),
+      lockParentalSession: () => set({ parentalUnlockedUntil: 0 }),
+
+      // Cloud Sync metadata & actions
+      cloudUpdatedAt: 0,
+      lastCloudSyncedAt: null,
+      cloudSyncStatus: 'idle',
+      setCloudSyncMeta: (meta) => set((s) => ({
+        cloudSyncStatus: meta.status ?? s.cloudSyncStatus,
+        lastCloudSyncedAt: meta.lastSyncedAt !== undefined ? meta.lastSyncedAt : s.lastCloudSyncedAt
+      })),
+      applyRemoteSyncData: (payload) => set((s) => {
+        const nextCustom = Array.isArray(payload.customSources)
+          ? payload.customSources.filter((item) => item && !item.id.startsWith('demo-'))
+          : s.sources.filter((item) => !item.id.startsWith('demo-'));
+        return {
+          sources: dedupeSources([...INITIAL_DEMO_SOURCES, ...nextCustom]),
+          favorites: Array.isArray(payload.favorites) ? payload.favorites : s.favorites,
+          playlists: Array.isArray(payload.playlists) ? payload.playlists : s.playlists,
+          continueWatching: payload.continueWatching && typeof payload.continueWatching === 'object'
+            ? payload.continueWatching
+            : s.continueWatching,
+          history: Array.isArray(payload.history) ? payload.history.slice(0, 50) : s.history,
+          parentalControl: payload.parentalControl
+            ? { ...DEFAULT_PARENTAL_CONTROL, ...payload.parentalControl }
+            : s.parentalControl,
+          cloudUpdatedAt: typeof payload.updatedAt === 'number' ? payload.updatedAt : Date.now(),
+          lastCloudSyncedAt: Date.now(),
+          cloudSyncStatus: 'synced'
+        };
+      }),
       
       addSource: (item) => set((s) => {
         const remaining = s.sources.filter(i => i.id !== item.id && !(i.url === item.url && i.type === item.type));
-        return { sources: [item, ...remaining] };
+        return { sources: [item, ...remaining], cloudUpdatedAt: Date.now() };
       }),
 
       updateSource: (id, updates) => set((s) => ({
-        sources: s.sources.map((item) => (item.id === id ? { ...item, ...updates } : item))
+        sources: s.sources.map((item) => (item.id === id ? { ...item, ...updates } : item)),
+        cloudUpdatedAt: Date.now()
       })),
 
       addMultipleSources: (items) => set((s) => {
-        return { sources: dedupeSources([...items, ...s.sources]) };
+        return { sources: dedupeSources([...items, ...s.sources]), cloudUpdatedAt: Date.now() };
       }),
 
       removeSource: (id) => set((s) => ({
         sources: s.sources.filter(i => i.id !== id),
-        favorites: s.favorites.filter(favId => favId !== id)
+        favorites: s.favorites.filter(favId => favId !== id),
+        cloudUpdatedAt: Date.now()
       })),
 
       toggleFavorite: (id) => set((s) => ({
         favorites: s.favorites.includes(id) 
           ? s.favorites.filter(f => f !== id)
-          : [...s.favorites, id]
+          : [...s.favorites, id],
+        cloudUpdatedAt: Date.now()
       })),
 
       addToHistory: (item) => set((s) => ({
-        history: [item, ...s.history.filter(h => h.id !== item.id)].slice(0, 100)
+        history: [item, ...s.history.filter(h => h.id !== item.id)].slice(0, 100),
+        cloudUpdatedAt: Date.now()
       })),
 
-      clearHistory: () => set({ history: [] }),
+      clearHistory: () => set({ history: [], cloudUpdatedAt: Date.now() }),
 
       updateProgress: (id, time) => set((s) => {
         const rounded = Math.round(time);
@@ -1556,11 +1745,12 @@ export const useAppStore = create<AppState>()(
           return s;
         }
         return {
-          continueWatching: { ...s.continueWatching, [id]: rounded }
+          continueWatching: { ...s.continueWatching, [id]: rounded },
+          cloudUpdatedAt: Date.now()
         };
       }),
 
-      importPlaylists: (playlists) => set({ playlists }),
+      importPlaylists: (playlists) => set({ playlists, cloudUpdatedAt: Date.now() }),
 
       exportPlaylists: () => {
         const state = get();
@@ -1618,34 +1808,16 @@ export const useAppStore = create<AppState>()(
             type: 'live',
             title: `${name} (TV en direct)`,
             url: `https://${targetHost}`,
-            group: 'Portails TV',
+            group: 'TV en Ligne',
             category: 'general',
             description: `Diffusion de chaînes TV en direct depuis le portail ${targetHost}.`
-          },
-          {
-            id: `portal-${cleanDomain}-movie`,
-            type: 'movie',
-            title: `${name} (Films VOD)`,
-            url: `https://${targetHost}`,
-            group: 'Portails Films',
-            category: 'cinema',
-            description: `Catalogue de films VOD depuis le portail ${targetHost}.`
-          },
-          {
-            id: `portal-${cleanDomain}-series`,
-            type: 'series',
-            title: `${name} (Séries TV)`,
-            url: `https://${targetHost}`,
-            group: 'Portails Séries',
-            category: 'general',
-            description: `Séries télévisées et saisons depuis le portail ${targetHost}.`
           },
           {
             id: `portal-${cleanDomain}-radio`,
             type: 'radio',
             title: `${name} (Radios Web)`,
             url: `https://${targetHost}`,
-            group: 'Portails Radios',
+            group: 'TV en Ligne',
             category: 'music',
             description: `Diffusion de radios en continu depuis le portail ${targetHost}.`
           }
@@ -1685,7 +1857,9 @@ export const useAppStore = create<AppState>()(
         hasSeenTour: state.hasSeenTour,
         subscriptionPlan: state.subscriptionPlan,
         subscriptionExpiresAt: state.subscriptionExpiresAt,
-        proxyConfig: state.proxyConfig
+        proxyConfig: state.proxyConfig,
+        parentalControl: state.parentalControl,
+        cloudUpdatedAt: state.cloudUpdatedAt
       }),
       merge: (persistedState: any, currentState: AppState) => {
         if (!persistedState) return currentState;
@@ -1693,6 +1867,9 @@ export const useAppStore = create<AppState>()(
         return {
           ...currentState,
           ...persistedState,
+          parentalControl: persistedState.parentalControl
+            ? { ...DEFAULT_PARENTAL_CONTROL, ...persistedState.parentalControl }
+            : currentState.parentalControl,
           sources: dedupeSources([...INITIAL_DEMO_SOURCES, ...customSources])
         };
       },

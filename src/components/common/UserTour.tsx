@@ -13,12 +13,12 @@ interface TourStep {
 const STEPS: TourStep[] = [
   {
     title: "Bienvenue sur StreamBox",
-    description: "Votre lecteur multimédia universel nouvelle génération pour la TV en direct, les films VOD, les séries et les radios mondiales.",
+    description: "Votre lecteur multimédia universel nouvelle génération pour la TV en direct, la TV en Ligne et les radios mondiales.",
     icon: <Sparkles className="w-8 h-8 text-[#E50914]" />
   },
   {
     title: "Navigation & Sidebar",
-    description: "Utilisez la barre latérale à gauche (ou le menu mobile) pour explorer instantanément vos chaînes favorites, films, portails TV et réglages.",
+    description: "Utilisez la barre latérale à gauche (ou le menu mobile) pour explorer instantanément vos chaînes TV, TV en Ligne, radios et réglages.",
     icon: <Compass className="w-8 h-8 text-blue-500" />
   },
   {
@@ -28,7 +28,7 @@ const STEPS: TourStep[] = [
   },
   {
     title: "Duo Watch Party",
-    description: "Regardez vos films et matchs en direct synchronisés avec vos amis en temps réel grâce au mode Duo et au chat intégré.",
+    description: "Regardez vos chaînes et matchs en direct synchronisés avec vos amis en temps réel grâce au mode Duo et au chat intégré.",
     icon: <Users className="w-8 h-8 text-purple-500" />
   },
   {

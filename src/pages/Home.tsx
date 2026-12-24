@@ -7,8 +7,6 @@ import {
   Plus,
   Radio,
   Tv,
-  Film,
-  Tv2,
   Globe,
   Layers,
   CheckCircle2,
@@ -17,18 +15,20 @@ import {
   Grid2X2,
   ArrowRight,
   X,
-  RotateCw
+  PlayCircle
 } from 'lucide-react';
 import { useAppStore, type MediaItem, type MediaType, dedupeSources } from '../store/useAppStore';
 import { ContentCard } from '../components/common/ContentCard';
 import { AddSourceModal } from '../components/common/AddSourceModal';
+import { UserGuideModal } from '../components/common/UserGuideModal';
+import { ParentalPinModal, isChannelLockedByParental } from '../components/common/ParentalPinModal';
 import { useAudioStore } from '../store/useAudioStore';
 
 const FEATURED_PORTALS = [
   { domain: 'voltop.net', label: 'Voltop', desc: 'Flux TV interactifs et médias en continu' },
   { domain: 'vavoo.top', label: 'Vavoo Top', desc: 'Portail alternatif direct pour web et Smart TV' },
   { domain: 'vavoo.to', label: 'Vavoo', desc: 'Portail média universel et TV interactive' },
-  { domain: 'oha.to', label: 'Oha', desc: 'Portail de streaming TV, films et séries' },
+  { domain: 'oha.to', label: 'Oha', desc: 'Portail de streaming TV et chaînes en ligne' },
   { domain: 'huhu.to', label: 'Huhu', desc: 'Catalogue TV direct et chaînes en ligne' },
   { domain: 'kool.ws', label: 'Kool', desc: 'Portail web de divertissement multi-formats' }
 ];
@@ -43,15 +43,24 @@ export function Home() {
     addSource,
     addPortalPack,
     vpnEnabled,
-    vpnServer
+    vpnServer,
+    parentalControl,
+    parentalUnlockedUntil,
+    setTVMode
   } = useAppStore();
   const { playTrack } = useAudioStore();
 
   const [search, setSearch] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isDemoGuideOpen, setIsDemoGuideOpen] = useState(false);
+  const [pinPromptOpen, setPinPromptOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [toastInfo, setToastInfo] = useState<string | null>(null);
 
-  const cleanSources = useMemo(() => dedupeSources(sources), [sources]);
+  const cleanSources = useMemo(
+    () => dedupeSources(sources).filter((s) => s.type === 'live' || s.type === 'radio'),
+    [sources]
+  );
 
   const filteredSources = useMemo(() => {
     if (!search.trim()) return cleanSources;
@@ -68,22 +77,12 @@ export function Home() {
     () => filteredSources.filter((s) => s.type === 'live'),
     [filteredSources]
   );
-  const movies = useMemo(
-    () => filteredSources.filter((s) => s.type === 'movie'),
-    [filteredSources]
-  );
-  const seriesList = useMemo(
-    () => filteredSources.filter((s) => s.type === 'series'),
-    [filteredSources]
-  );
   const radios = useMemo(
     () => filteredSources.filter((s) => s.type === 'radio'),
     [filteredSources]
   );
 
   const totalLive = useMemo(() => cleanSources.filter((s) => s.type === 'live').length, [cleanSources]);
-  const totalMovies = useMemo(() => cleanSources.filter((s) => s.type === 'movie').length, [cleanSources]);
-  const totalSeries = useMemo(() => cleanSources.filter((s) => s.type === 'series').length, [cleanSources]);
   const totalRadios = useMemo(() => cleanSources.filter((s) => s.type === 'radio').length, [cleanSources]);
 
   const favoriteItems = useMemo(() => {
@@ -105,36 +104,56 @@ export function Home() {
       .filter(Boolean) as { item: MediaItem; progress: number }[];
   }, [continueWatching, cleanSources]);
 
-  const handleMediaClick = (item: MediaItem) => {
+  const launchMediaDirect = (item: MediaItem) => {
     if (item.type === 'radio') {
       playTrack(item);
     } else if (item.type === 'live') {
       navigate(`/tv/${item.id}`);
-    } else if (item.type === 'series') {
-      navigate(`/series/${item.id}`);
     } else {
-      navigate(`/movies/${item.id}`);
+      navigate(`/browser?url=${encodeURIComponent(item.url)}`);
     }
   };
 
+  const handleMediaClick = (item: MediaItem) => {
+    if (isChannelLockedByParental(item, parentalControl, parentalUnlockedUntil)) {
+      setPendingAction(() => () => launchMediaDirect(item));
+      setPinPromptOpen(true);
+      return;
+    }
+    launchMediaDirect(item);
+  };
+
+  const handleOpenAddModal = () => {
+    if (
+      parentalControl?.enabled &&
+      parentalControl?.pinHash &&
+      parentalControl?.lockAddSource &&
+      Date.now() > parentalUnlockedUntil
+    ) {
+      setPendingAction(() => () => setIsAddModalOpen(true));
+      setPinPromptOpen(true);
+      return;
+    }
+    setIsAddModalOpen(true);
+  };
+
   const handlePortalLaunch = (domain: string, type: MediaType) => {
-    const typeTitles: Record<MediaType, string> = {
+    const typeTitles: Partial<Record<MediaType, string>> = {
       live: 'TV en direct',
-      movie: 'Films VOD',
-      series: 'Séries TV',
       radio: 'Radios Web'
     };
     const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
     const cleanId = `portal-${cleanDomain}-${type}`;
     const targetHost = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase();
+    const label = typeTitles[type] || 'TV en Ligne';
     const item: MediaItem = {
       id: cleanId,
       type,
-      title: `${targetHost.toUpperCase()} (${typeTitles[type]})`,
+      title: `${targetHost.toUpperCase()} (${label})`,
       url: `https://${targetHost}`,
-      group: 'Portails Multimédia',
-      category: type === 'radio' ? 'music' : type === 'movie' ? 'cinema' : 'general',
-      description: `Accès direct ${typeTitles[type]} depuis le portail ${targetHost}.`
+      group: 'TV en Ligne',
+      category: type === 'radio' ? 'music' : 'general',
+      description: `Accès direct ${label} depuis le portail ${targetHost}.`
     };
     addSource(item);
     handleMediaClick(item);
@@ -149,41 +168,38 @@ export function Home() {
     <div className="px-4 py-6 md:px-8 md:py-8 pb-28 md:pb-14 space-y-8 max-w-7xl mx-auto">
       {/* Header: Title, inline catalog summary, primary actions & integrated search */}
       <header className="space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3.5 sm:gap-4">
+          <div className="space-y-1 min-w-0">
             <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-white">
               Votre espace multimédia
             </h1>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-zinc-400">
               <span className="tabular-nums">{totalLive} chaînes TV</span>
               <span aria-hidden="true" className="text-zinc-700">·</span>
-              <span className="tabular-nums">{totalMovies} films</span>
-              <span aria-hidden="true" className="text-zinc-700">·</span>
-              <span className="tabular-nums">{totalSeries} séries</span>
-              <span aria-hidden="true" className="text-zinc-700">·</span>
               <span className="tabular-nums">{totalRadios} radios</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="grid grid-cols-2 sm:inline-flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => {
                 loadDemoSources();
-                showToast('Sources de démonstration chargées.');
+                setIsDemoGuideOpen(true);
               }}
-              className="h-10 px-4 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.09] text-zinc-200 hover:text-white text-sm font-medium flex items-center gap-2 transition-colors whitespace-nowrap"
+              title="Voir la démo interactive et charger les chaînes"
+              className="h-9 sm:h-10 px-3 sm:px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-zinc-100 hover:text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition-colors whitespace-nowrap"
             >
-              <RotateCw className="w-4 h-4 text-zinc-400" />
+              <PlayCircle className="w-4 h-4 text-[#E50914] shrink-0" />
               <span>Démos</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setIsAddModalOpen(true)}
-              className="h-10 px-4 rounded-lg bg-[#E50914] hover:bg-[#F40612] text-white text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
+              onClick={handleOpenAddModal}
+              className="h-9 sm:h-10 px-3 sm:px-4 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition-colors whitespace-nowrap shadow-sm shadow-[#E50914]/25"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 shrink-0" />
               <span>Ajouter un flux</span>
             </button>
           </div>
@@ -197,7 +213,7 @@ export function Home() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher une chaîne, un film, une série ou une radio..."
+              placeholder="Rechercher une chaîne TV ou une radio..."
               className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#0e0e13] border border-white/[0.09] text-sm text-white placeholder-zinc-500 focus:border-[#E50914] focus:bg-[#121218] outline-none transition-colors"
             />
             {search && (
@@ -215,11 +231,9 @@ export function Home() {
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5 lg:pb-0">
             {[
               { label: 'TV direct', to: '/tv', icon: Tv },
-              { label: 'Films', to: '/movies', icon: Film },
-              { label: 'Séries', to: '/series', icon: Tv2 },
+              { label: 'TV en Ligne', to: '/browser', icon: Globe },
               { label: 'Radios', to: '/radio', icon: Radio },
-              { label: 'Mosaïque', to: '/multiview', icon: Grid2X2 },
-              { label: 'Portails', to: '/browser', icon: Globe }
+              { label: 'Mosaïque', to: '/multiview', icon: Grid2X2 }
             ].map(({ label, to, icon: Icon }) => (
               <button
                 key={to}
@@ -231,6 +245,15 @@ export function Home() {
                 <span>{label}</span>
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setTVMode(true)}
+              className="h-10 px-3.5 rounded-lg bg-[#E50914]/15 hover:bg-[#E50914]/25 border border-[#E50914]/35 text-white text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+              title="Basculer vers l'interface Smart TV / Télécommande"
+            >
+              <Tv className="w-3.5 h-3.5 text-[#E50914]" />
+              <span>Version Télé</span>
+            </button>
           </div>
         </div>
       </header>
@@ -317,12 +340,13 @@ export function Home() {
               <span>Reprendre la lecture</span>
             </h2>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {continueItems.slice(0, 5).map(({ item, progress }, idx) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
+            {continueItems.slice(0, 6).map(({ item, progress }, idx) => (
               <ContentCard
                 key={`${item.id}-cont-${idx}`}
                 item={item}
                 progress={progress}
+                compact
                 onClick={() => handleMediaClick(item)}
               />
             ))}
@@ -332,7 +356,7 @@ export function Home() {
 
       {/* Favorites */}
       {favoriteItems.length > 0 && !search && (
-        <section className="space-y-4">
+        <section className="space-y-3">
           <div className="flex items-center justify-between gap-4">
             <h2 className="font-display text-lg md:text-xl font-bold text-white flex items-center gap-2.5">
               <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
@@ -342,11 +366,12 @@ export function Home() {
               {favoriteItems.length} élément{favoriteItems.length > 1 ? 's' : ''}
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {favoriteItems.slice(0, 10).map((item, idx) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
+            {favoriteItems.slice(0, 12).map((item, idx) => (
               <ContentCard
                 key={`${item.id}-fav-${idx}`}
                 item={item}
+                compact
                 onClick={() => handleMediaClick(item)}
               />
             ))}
@@ -356,7 +381,7 @@ export function Home() {
 
       {/* Live TV Section */}
       {liveChannels.length > 0 && (
-        <section className="space-y-4">
+        <section className="space-y-3">
           <div className="flex items-center justify-between gap-4">
             <h2 className="font-display text-lg md:text-xl font-bold text-white">
               TV en direct
@@ -370,67 +395,12 @@ export function Home() {
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {liveChannels.slice(0, search ? 15 : 5).map((item, idx) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
+            {liveChannels.slice(0, search ? 18 : 6).map((item, idx) => (
               <ContentCard
                 key={`${item.id}-live-${idx}`}
                 item={item}
-                onClick={() => handleMediaClick(item)}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Movies Section */}
-      {movies.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="font-display text-lg md:text-xl font-bold text-white">
-              Films VOD
-            </h2>
-            <button
-              type="button"
-              onClick={() => navigate('/movies')}
-              className="text-sm text-zinc-400 hover:text-white font-medium flex items-center gap-1 transition-colors whitespace-nowrap"
-            >
-              <span className="tabular-nums">Voir tout ({movies.length})</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {movies.slice(0, search ? 15 : 5).map((item, idx) => (
-              <ContentCard
-                key={`${item.id}-mov-${idx}`}
-                item={item}
-                onClick={() => handleMediaClick(item)}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Series Section */}
-      {seriesList.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="font-display text-lg md:text-xl font-bold text-white">
-              Séries TV
-            </h2>
-            <button
-              type="button"
-              onClick={() => navigate('/series')}
-              className="text-sm text-zinc-400 hover:text-white font-medium flex items-center gap-1 transition-colors whitespace-nowrap"
-            >
-              <span className="tabular-nums">Voir tout ({seriesList.length})</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {seriesList.slice(0, search ? 15 : 5).map((item, idx) => (
-              <ContentCard
-                key={`${item.id}-ser-${idx}`}
-                item={item}
+                compact
                 onClick={() => handleMediaClick(item)}
               />
             ))}
@@ -440,7 +410,7 @@ export function Home() {
 
       {/* Radios Section */}
       {radios.length > 0 && (
-        <section className="space-y-4">
+        <section className="space-y-3">
           <div className="flex items-center justify-between gap-4">
             <h2 className="font-display text-lg md:text-xl font-bold text-white">
               Radios en streaming
@@ -454,11 +424,12 @@ export function Home() {
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {radios.slice(0, search ? 15 : 5).map((item, idx) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
+            {radios.slice(0, search ? 18 : 6).map((item, idx) => (
               <ContentCard
                 key={`${item.id}-rad-${idx}`}
                 item={item}
+                compact
                 onClick={() => handleMediaClick(item)}
               />
             ))}
@@ -472,10 +443,10 @@ export function Home() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4">
             <div>
               <h2 className="font-display text-lg md:text-xl font-bold text-white">
-                Portails multimédia
+                TV en Ligne
               </h2>
               <p className="text-sm text-zinc-400 mt-0.5">
-                Ouvrez directement un portail ou ajoutez son pack complet à votre bibliothèque.
+                Ouvrez directement un portail TV en ligne ou ajoutez ses flux à votre bibliothèque.
               </p>
             </div>
             <button
@@ -484,7 +455,7 @@ export function Home() {
               className="h-9 px-4 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.09] text-white text-xs font-semibold flex items-center gap-2 transition-colors self-start sm:self-auto whitespace-nowrap"
             >
               <Globe className="w-3.5 h-3.5 text-zinc-300" />
-              <span>Ouvrir le navigateur</span>
+              <span>Ouvrir TV en Ligne</span>
             </button>
           </div>
 
@@ -505,11 +476,9 @@ export function Home() {
                 </div>
 
                 <div className="space-y-2 pt-3 border-t border-white/[0.06]">
-                  <div className="grid grid-cols-4 gap-1.5">
+                  <div className="grid grid-cols-2 gap-1.5">
                     {[
                       { type: 'live' as MediaType, icon: Tv, text: 'TV' },
-                      { type: 'movie' as MediaType, icon: Film, text: 'Films' },
-                      { type: 'series' as MediaType, icon: Tv2, text: 'Séries' },
                       { type: 'radio' as MediaType, icon: Radio, text: 'Radios' }
                     ].map(({ type, icon: Icon, text }) => (
                       <button
@@ -532,7 +501,7 @@ export function Home() {
                       className="h-9 px-3 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                     >
                       <Globe className="w-3.5 h-3.5 text-zinc-300" />
-                      <span>Navigateur</span>
+                      <span>TV en Ligne</span>
                     </button>
 
                     <button
@@ -544,7 +513,7 @@ export function Home() {
                       className="h-9 px-3 rounded-lg border border-white/[0.1] hover:border-white/[0.22] text-zinc-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                     >
                       <Layers className="w-3.5 h-3.5 text-zinc-400" />
-                      <span>Pack (4)</span>
+                      <span>Pack (2)</span>
                     </button>
                   </div>
                 </div>
@@ -567,7 +536,7 @@ export function Home() {
           <div className="flex flex-wrap justify-center gap-2.5 pt-2">
             <button
               type="button"
-              onClick={() => setIsAddModalOpen(true)}
+              onClick={handleOpenAddModal}
               className="h-10 px-5 bg-[#E50914] hover:bg-[#F40612] rounded-lg font-semibold text-sm text-white transition-colors"
             >
               Ajouter une source
@@ -591,6 +560,31 @@ export function Home() {
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         onAdded={(newItem) => handleMediaClick(newItem)}
+      />
+
+      {/* Interactive Demo Guide Modal */}
+      {isDemoGuideOpen && (
+        <UserGuideModal
+          forceOpen={true}
+          onClose={() => setIsDemoGuideOpen(false)}
+          onOpenAddSource={handleOpenAddModal}
+        />
+      )}
+
+      {/* Parental Control PIN Modal */}
+      <ParentalPinModal
+        isOpen={pinPromptOpen}
+        mode="verify"
+        onClose={() => {
+          setPinPromptOpen(false);
+          setPendingAction(null);
+        }}
+        onSuccess={() => {
+          setPinPromptOpen(false);
+          const fn = pendingAction;
+          setPendingAction(null);
+          fn?.();
+        }}
       />
     </div>
   );

@@ -3,8 +3,6 @@ import { NavLink } from 'react-router-dom';
 import {
   Home,
   Tv,
-  Film,
-  Tv2,
   Radio,
   Library,
   Globe,
@@ -45,8 +43,7 @@ const navGroups: NavGroup[] = [
     items: [
       { to: '/', icon: Home, label: 'Accueil' },
       { to: '/tv', icon: Tv, label: 'TV en direct' },
-      { to: '/movies', icon: Film, label: 'Films' },
-      { to: '/series', icon: Tv2, label: 'Séries' },
+      { to: '/browser', icon: Globe, label: 'TV en Ligne' },
       { to: '/radio', icon: Radio, label: 'Radios' }
     ]
   },
@@ -54,7 +51,6 @@ const navGroups: NavGroup[] = [
     title: 'Espace & Outils',
     items: [
       { to: '/multiview', icon: Grid2X2, label: 'Mosaïque' },
-      { to: '/browser', icon: Globe, label: 'Portails web' },
       { to: '/duo', icon: Smartphone, label: 'Duo multi-écrans' },
       { to: '/library', icon: Library, label: 'Bibliothèque' }
     ]
@@ -220,13 +216,13 @@ export function Sidebar({
                 ? 'bg-[#E50914]/15 text-white border border-[#E50914]/40'
                 : 'text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent'
             } ${tvMode ? 'tv-focusable' : ''}`}
-            title="Activer ou désactiver le mode télécommande TV"
-            aria-label="Mode télécommande TV"
+            title="Activer ou désactiver la Version Télé (interface grand écran)"
+            aria-label="Version Télé"
             aria-pressed={tvMode}
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <TVIcon className={`w-4 h-4 shrink-0 ${tvMode ? 'text-[#E50914]' : 'text-zinc-500'}`} />
-              {!isCollapsed && <span className="truncate">Mode TV</span>}
+              {!isCollapsed && <span className="truncate">Version Télé</span>}
             </span>
             {!isCollapsed && (
               <span className={`text-[11px] font-medium ${tvMode ? 'text-[#E50914]' : 'text-zinc-500'}`}>

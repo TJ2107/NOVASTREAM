@@ -1,6 +1,41 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && !id.matches('.*[/\\\\].*');
+    }
+
+    function isValidUserSyncPayload(data) {
+      return data.keys().hasAll(['updatedAt'])
+        && data.updatedAt is number
+        && (!('customSources' in data) || (data.customSources is list && data.customSources.size() <= 500))
+        && (!('favorites' in data) || (data.favorites is list && data.favorites.size() <= 500))
+        && (!('playlists' in data) || (data.playlists is list && data.playlists.size() <= 100))
+        && (!('history' in data) || (data.history is list && data.history.size() <= 100))
+        && (!('continueWatching' in data) || data.continueWatching is map)
+        && (!('parentalControl' in data) || data.parentalControl is map);
+    }
+
+    function isValidDuoSessionPayload(data) {
+      return data.keys().hasAll(['pairingCode', 'updatedAt'])
+        && data.pairingCode is string
+        && data.pairingCode.size() >= 6
+        && data.pairingCode.size() <= 12
+        && data.updatedAt is number
+        && (!('isPaired' in data) || data.isPaired is bool)
+        && (!('tvDeviceName' in data) || (data.tvDeviceName is string && data.tvDeviceName.size() <= 80))
+        && (!('phoneDeviceName' in data) || (data.phoneDeviceName is string && data.phoneDeviceName.size() <= 80))
+        && (!('senderId' in data) || (data.senderId is string && data.senderId.size() <= 64));
+    }
+
+    match /test/connection {
+      allow read: if isSignedIn();
+    }
+
     match /watch-parties/{roomId} {
       allow read, write: if true;
       
@@ -13,8 +48,25 @@ service cloud.firestore {
       }
     }
 
+    match /duo-sessions/{sessionCode} {
+      allow read: if isSignedIn() && sessionCode.matches('^[0-9]{6}$');
+      allow create, update: if isSignedIn()
+        && sessionCode.matches('^[0-9]{6}$')
+        && isValidDuoSessionPayload(request.resource.data);
+      allow delete: if false;
+    }
+
     match /users/{userId} {
       allow read, write: if true;
+
+      match /sync/{docId} {
+        allow read: if isSignedIn() && request.auth.uid == userId && isValidId(docId);
+        allow create, update: if isSignedIn()
+          && request.auth.uid == userId
+          && isValidId(docId)
+          && isValidUserSyncPayload(request.resource.data);
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(docId);
+      }
     }
 
     match /feedback/{feedbackId} {

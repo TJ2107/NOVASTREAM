@@ -70,6 +70,38 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["version", "title"]
+    },
+    "UserLibrarySync": {
+      "title": "UserLibrarySync",
+      "description": "Cloud-synced custom sources, favorites, playlists, watch history, and parental settings per user account.",
+      "type": "object",
+      "properties": {
+        "customSources": { "type": "array" },
+        "favorites": { "type": "array" },
+        "playlists": { "type": "array" },
+        "continueWatching": { "type": "object" },
+        "history": { "type": "array" },
+        "parentalControl": { "type": "object" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["updatedAt"]
+    },
+    "DuoSession": {
+      "title": "DuoSession",
+      "description": "Real-time cross-device Duo remote control and TV playback pairing session.",
+      "type": "object",
+      "properties": {
+        "pairingCode": { "type": "string" },
+        "isPaired": { "type": "boolean" },
+        "tvDeviceName": { "type": "string" },
+        "phoneDeviceName": { "type": "string" },
+        "activeMedia": { "type": "object" },
+        "playback": { "type": "object" },
+        "lastAction": { "type": "object" },
+        "senderId": { "type": "string" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["pairingCode", "updatedAt"]
     }
   },
   "firestore": {
@@ -84,6 +116,14 @@
     "watch-parties/{roomId}/participants/{participantId}": {
       "schema": "WatchPartyParticipant",
       "description": "Participants within a watch party."
+    },
+    "users/{userId}/sync/{docId}": {
+      "schema": "UserLibrarySync",
+      "description": "Per-user cloud library and preferences synchronization document."
+    },
+    "duo-sessions/{sessionCode}": {
+      "schema": "DuoSession",
+      "description": "Real-time multi-device Duo control session indexed by 6-digit pairing code."
     },
     "payments/{paymentId}": {
       "schema": "Payment",

@@ -1,11 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { initializeFirestore, setLogLevel } from 'firebase/firestore';
+import { initializeFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
-
-// Suppress benign warn-level WebChannel 'Listen' stream rotation notices emitted behind proxies/iframes
-// while keeping real Firestore errors visible.
-setLogLevel('error');
 
 const app = initializeApp(firebaseConfig);
 

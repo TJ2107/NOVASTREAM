@@ -2,7 +2,9 @@ import { create } from 'zustand';
 import { auth, db } from '../lib/firebase';
 import { GoogleAuthProvider, signInWithPopup, signOut as fbSignOut, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { recordUserDailyLogin, checkAndExpireSubscription, updateUserSubscription } from '../services/analyticsService';
+import { recordUserDailyLogin, checkAndExpireSubscription } from '../services/analyticsService';
+import { testFirestoreConnection } from '../lib/firestoreError';
+import { startCloudLibrarySync } from '../services/cloudSyncService';
 import { useAppStore } from './useAppStore';
 
 interface AuthState {
@@ -16,6 +18,7 @@ interface AuthState {
 
 let authListenerInitialized = false;
 let userDocUnsubscribe: (() => void) | null = null;
+let cloudSyncUnsubscribe: (() => void) | null = null;
 
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
@@ -26,8 +29,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (authListenerInitialized) return;
     authListenerInitialized = true;
 
-    // Fast fallback for iOS Safari: if Firebase IndexedDB lookup takes too long on cold start,
-    // don't leave the user stuck on the loading spinner, show the AuthGate promptly.
     const fallbackTimer = setTimeout(() => {
       useAuthStore.setState((state) => (state.loading ? { loading: false } : {}));
     }, 1500);
@@ -38,10 +39,20 @@ export const useAuthStore = create<AuthState>((set) => ({
         userDocUnsubscribe();
         userDocUnsubscribe = null;
       }
+      if (cloudSyncUnsubscribe) {
+        cloudSyncUnsubscribe();
+        cloudSyncUnsubscribe = null;
+      }
 
       if (user) {
         const isAdmin = user.email === 'cyber.kan587@gmail.com' || false;
         set({ user, isAdmin, loading: false });
+
+        // Verify Firestore connection
+        void testFirestoreConnection();
+
+        // Start real-time Cloud Sync of favorites, custom sources, playlists, progress & parental PIN
+        cloudSyncUnsubscribe = startCloudLibrarySync(user.uid);
 
         // Subscribe to user document in Firestore to sync subscription & auto-expiration in real-time
         try {
@@ -52,11 +63,9 @@ export const useAuthStore = create<AuthState>((set) => ({
               const expiresAt = data.subscriptionExpiresAt || null;
 
               if (plan === 'premium' && expiresAt && expiresAt > Date.now()) {
-                // Active VIP Premium
                 useAppStore.getState().setSubscriptionPlan('premium', expiresAt);
               } else {
                 if (plan === 'premium' && expiresAt && Date.now() > expiresAt) {
-                  // Expired! Downgrade to free in Firestore
                   await checkAndExpireSubscription(user.uid, 'premium', expiresAt);
                 }
                 useAppStore.getState().setSubscriptionPlan('free', null);
@@ -71,7 +80,6 @@ export const useAuthStore = create<AuthState>((set) => ({
           console.warn('Could not establish user doc snapshot listener:', e);
         }
 
-        // Save/update user log and daily statistics without overriding subscriptionPlan
         await recordUserDailyLogin(user, isAdmin);
       } else {
         set({ user: null, isAdmin: false, loading: false });
@@ -102,6 +110,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       if (userDocUnsubscribe) {
         userDocUnsubscribe();
         userDocUnsubscribe = null;
+      }
+      if (cloudSyncUnsubscribe) {
+        cloudSyncUnsubscribe();
+        cloudSyncUnsubscribe = null;
       }
       await fbSignOut(auth);
       set({ user: null, isAdmin: false, loading: false });

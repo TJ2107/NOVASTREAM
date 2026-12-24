@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useAppStore, type MediaItem } from '../store/useAppStore';
 import { VPNBadge } from '../components/common/VPNBadge';
+import { ChannelIcon } from '../components/tv/ChannelIcon';
 import { secureUrl } from '../services/secureStream';
 
 type LayoutMode = 'dual' | 'triple' | 'quad';
@@ -236,13 +237,7 @@ export function MultiViewPage() {
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="font-mono text-xs text-white/40 w-5">{idx + 1}.</span>
-                    <div className="w-10 h-10 rounded-xl bg-white/5 p-1 flex items-center justify-center flex-shrink-0">
-                      {chan.logo ? (
-                        <img src={chan.logo} alt="" className="w-full h-full object-contain" />
-                      ) : (
-                        <Tv className="w-4 h-4 text-white/60" />
-                      )}
-                    </div>
+                    <ChannelIcon channel={chan} size="sm" />
                     <div className="min-w-0">
                       <span className="font-bold text-xs text-white block truncate group-hover:text-[#E50914] transition-colors">
                         {chan.title}

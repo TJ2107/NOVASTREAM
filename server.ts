@@ -3,60 +3,46 @@ import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { Readable } from 'stream';
-import zlib from 'zlib';
-import { promisify } from 'util';
-
-const gzipAsync = promisify(zlib.gzip);
-
-interface CachedAsset {
-  contentType: string;
-  cacheControl: string;
-  etag?: string;
-  raw: Buffer;
-  gz: Buffer;
-}
-
-const IMMUTABLE_CACHE_MAX = 30;
-const immutableAssetCache = new Map<string, CachedAsset>();
-
-function getCachedAsset(key: string): CachedAsset | undefined {
-  const hit = immutableAssetCache.get(key);
-  if (!hit) return undefined;
-  // Refresh LRU position
-  immutableAssetCache.delete(key);
-  immutableAssetCache.set(key, hit);
-  return hit;
-}
-
-function setCachedAsset(key: string, value: CachedAsset): void {
-  if (value.raw.byteLength > 5 * 1024 * 1024) return;
-  if (immutableAssetCache.size >= IMMUTABLE_CACHE_MAX) {
-    const oldest = immutableAssetCache.keys().next().value;
-    if (oldest !== undefined) immutableAssetCache.delete(oldest);
-  }
-  immutableAssetCache.set(key, value);
-}
-
-async function sendCompressed(
-  req: express.Request,
-  res: express.Response,
-  raw: Buffer,
-  preGzipped?: Buffer
-): Promise<express.Response> {
-  const acceptEncoding = String(req.headers['accept-encoding'] || '');
-  if (raw.byteLength >= 1024 && /\bgzip\b/i.test(acceptEncoding)) {
-    const gz = preGzipped || (await gzipAsync(raw, { level: 4 }));
-    res.setHeader('Content-Encoding', 'gzip');
-    res.setHeader('Vary', 'Accept-Encoding');
-    res.setHeader('Content-Length', String(gz.byteLength));
-    return res.send(gz);
-  }
-  res.setHeader('Content-Length', String(raw.byteLength));
-  return res.send(raw);
-}
+import { gunzipSync } from 'zlib';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+function isSafeExternalHttpUrl(rawUrl: string): URL | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return null;
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (
+    !host ||
+    host === 'localhost' ||
+    host === '0.0.0.0' ||
+    host === '::1' ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host.startsWith('127.') ||
+    host.startsWith('10.') ||
+    host.startsWith('192.168.') ||
+    host.startsWith('169.254.') ||
+    host.startsWith('fc') ||
+    host.startsWith('fd') ||
+    host.startsWith('fe80')
+  ) {
+    return null;
+  }
+  const m172 = host.match(/^172\.(\d+)\./);
+  if (m172) {
+    const second = Number(m172[1]);
+    if (second >= 16 && second <= 31) return null;
+  }
+  return parsed;
+}
 
 function rewriteM3u8(content: string, baseUrl: string, customHeadersStr?: string): string {
   const extraParam = customHeadersStr ? `&headers=${encodeURIComponent(customHeadersStr)}` : '';
@@ -128,8 +114,7 @@ async function startServer() {
     'cross-origin-embedder-policy',
     'cross-origin-resource-policy',
     'location',
-    'set-cookie',
-    'etag'
+    'set-cookie'
   ]);
 
   function buildMixedContentGuardScript(extraParam: string, baseOrigin: string, baseUrl: string): string {
@@ -138,35 +123,23 @@ async function startServer() {
     const safeBase = JSON.stringify(baseUrl);
     return `<script>(function(){try{
 var EXTRA=${safeExtra};var BASE_ORIGIN=${safeOrigin};var BASE_URL=${safeBase};
-try{
-if(window.localStorage){
-var staleKeys=['vuma_addons','vuma_addons_cache','vuma_addons_disabled','vuma_addons_removed','vuma_seeds','vuma_repos_off'];
-for(var si=0;si<staleKeys.length;si++){window.localStorage.removeItem(staleKeys[si]);}
-}
-}catch(e){}
 function isAlreadyProxied(s){
 return s.startsWith('/api/proxy')||s.startsWith('/proxy')||s.indexOf(location.origin+'/api/proxy')===0||s.indexOf(location.origin+'/proxy')===0;
 }
-function isPortalImgHost(s){
-return /^http:\\/\\//i.test(s)||s.indexOf(BASE_ORIGIN)===0||s.indexOf(location.origin)===0||/^https?:\\/\\/([^/]*\\.)?(mhub\\.mx|vuma\\.mx|oha\\.to|oha\\.cx|huhu\\.to|huhu\\.bz|vavoo\\.to|vavoo\\.top|geil\\.to|kool\\.ws|voltop\\.net)(\\/|$)/i.test(s);
-}
-function toProxy(u,proxyAllHttps){
+function toProxy(u){
 if(!u||typeof u!=='string')return u;
 var s=u.trim();
 if(!s||s.startsWith('#')||s.startsWith('data:')||s.startsWith('blob:')||s.startsWith('javascript:')||s.startsWith('mailto:')||s.startsWith('tel:')||isAlreadyProxied(s))return u;
-if(s.startsWith('//')){
-s='https:'+s;
-}
 if(/^http:\\/\\//i.test(s))return '/api/proxy?url='+encodeURIComponent(s)+EXTRA;
-if(s===location.origin||s.indexOf(location.origin+'/')===0||s.indexOf(location.origin+'?')===0){
+if(s.indexOf(location.origin+'/')===0){
 var swapped=BASE_ORIGIN+s.substring(location.origin.length);
 return '/api/proxy?url='+encodeURIComponent(swapped)+EXTRA;
 }
-if(s===BASE_ORIGIN||s.indexOf(BASE_ORIGIN+'/')===0||s.indexOf(BASE_ORIGIN+'?')===0){
+if(s.indexOf(BASE_ORIGIN+'/')===0){
 return '/api/proxy?url='+encodeURIComponent(s)+EXTRA;
 }
-if(proxyAllHttps&&/^https:\\/\\//i.test(s)){
-return '/api/proxy?url='+encodeURIComponent(s)+EXTRA;
+if(s.startsWith('//')){
+return u;
 }
 if(s.startsWith('/')||s.startsWith('./')||s.startsWith('../')){
 try{return '/api/proxy?url='+encodeURIComponent(new URL(s,BASE_URL).href)+EXTRA;}catch(e){}
@@ -177,8 +150,7 @@ function toProxyAbs(u){
 if(!u||typeof u!=='string')return u;
 var s=u.trim();
 if(!s||s.startsWith('#')||s.startsWith('data:')||s.startsWith('blob:')||s.startsWith('javascript:')||isAlreadyProxied(s))return u;
-if(s.startsWith('//'))s='https:'+s;
-if(s===location.origin||s.indexOf(location.origin+'/')===0||s.indexOf(location.origin+'?')===0){
+if(s.indexOf(location.origin+'/')===0){
 var swapped=BASE_ORIGIN+s.substring(location.origin.length);
 return '/api/proxy?url='+encodeURIComponent(swapped)+EXTRA;
 }
@@ -189,42 +161,38 @@ var origFetch=window.fetch;
 if(typeof origFetch==='function'){
 window.fetch=function(input,init){
 try{
-if(typeof input==='string'){var nu=toProxy(input,true);if(nu!==input)input=nu;}
-else if(typeof URL!=='undefined'&&input instanceof URL){var nuu=toProxy(input.href,true);if(nuu!==input.href)input=nuu;}
-else if(input&&typeof input.url==='string'){var nu2=toProxy(input.url,true);if(nu2!==input.url)input=new Request(nu2,input);}
+if(typeof input==='string'){var nu=toProxy(input);if(nu!==input)input=nu;}
+else if(typeof URL!=='undefined'&&input instanceof URL){var nuu=toProxy(input.href);if(nuu!==input.href)input=nuu;}
+else if(input&&typeof input.url==='string'){var nu2=toProxy(input.url);if(nu2!==input.url)input=new Request(nu2,input);}
 }catch(e){}
-return origFetch.call(window,input,init);
+return origFetch.call(this,input,init);
 };
 }
 var origOpen=XMLHttpRequest.prototype.open;
 XMLHttpRequest.prototype.open=function(method,url){
-try{if(typeof url==='string'){var nu=toProxy(url,true);if(nu!==url)arguments[1]=nu;}}catch(e){}
+try{if(typeof url==='string'){var nu=toProxy(url);if(nu!==url)arguments[1]=nu;}}catch(e){}
 return origOpen.apply(this,arguments);
 };
 if(typeof navigator!=='undefined'&&typeof navigator.sendBeacon==='function'){
 var origBeacon=navigator.sendBeacon.bind(navigator);
 navigator.sendBeacon=function(url,data){
-try{if(typeof url==='string')url=toProxy(url,true);}catch(e){}
+try{if(typeof url==='string')url=toProxy(url);}catch(e){}
 return origBeacon(url,data);
 };
 }
-function wrapSrcProp(Proto,imgOnly){
+function wrapSrcProp(Proto){
 if(!Proto)return;
 var desc=Object.getOwnPropertyDescriptor(Proto,'src');
 if(!desc||!desc.set)return;
 Object.defineProperty(Proto,'src',{
 configurable:true,enumerable:desc.enumerable,
 get:desc.get,
-set:function(v){
-var sv=String(v);
-return desc.set.call(this,imgOnly?(isPortalImgHost(sv)?toProxyAbs(sv):sv):toProxyAbs(sv));
-}
+set:function(v){return desc.set.call(this,toProxyAbs(String(v)));}
 });
 }
-wrapSrcProp(window.HTMLMediaElement&&HTMLMediaElement.prototype,false);
-wrapSrcProp(window.HTMLSourceElement&&HTMLSourceElement.prototype,false);
-wrapSrcProp(window.HTMLIFrameElement&&HTMLIFrameElement.prototype,false);
-wrapSrcProp(window.HTMLImageElement&&HTMLImageElement.prototype,true);
+wrapSrcProp(window.HTMLMediaElement&&HTMLMediaElement.prototype);
+wrapSrcProp(window.HTMLSourceElement&&HTMLSourceElement.prototype);
+wrapSrcProp(window.HTMLIFrameElement&&HTMLIFrameElement.prototype);
 var origSetAttr=Element.prototype.setAttribute;
 Element.prototype.setAttribute=function(name,value){
 try{
@@ -232,8 +200,6 @@ var ln=String(name).toLowerCase();
 if((ln==='src'||ln==='poster'||ln==='data-src')&&typeof value==='string'){
 var tag=this.tagName?this.tagName.toLowerCase():'';
 if(tag==='video'||tag==='audio'||tag==='source'||tag==='iframe'||/^http:\\/\\//i.test(value)){
-value=toProxyAbs(value);
-}else if(tag==='img'&&isPortalImgHost(value)){
 value=toProxyAbs(value);
 }
 }
@@ -250,23 +216,37 @@ if(!n||n.nodeType!==1)continue;
 var tag=n.tagName?n.tagName.toLowerCase():'';
 if(tag==='video'||tag==='audio'||tag==='source'||tag==='iframe'){
 var s=n.getAttribute('src');
-if(s&&/^http:\\/\\//i.test(s)){origSetAttr.call(n,'src',toProxy(s,false));}
-}else if(tag==='img'){
-var is=n.getAttribute('src');
-if(is&&!isAlreadyProxied(is)&&isPortalImgHost(is)){origSetAttr.call(n,'src',toProxyAbs(is));}
+if(s&&/^http:\\/\\//i.test(s)){origSetAttr.call(n,'src',toProxy(s));}
 }
-var list=n.querySelectorAll?n.querySelectorAll('video[src],audio[src],source[src],iframe[src],img[src]'):[];
+var list=n.querySelectorAll?n.querySelectorAll('video[src],audio[src],source[src],iframe[src]'):[];
 for(var k=0;k<list.length;k++){
 var el=list[k];var es=el.getAttribute('src');
-if(!es||isAlreadyProxied(es))continue;
-var et=el.tagName?el.tagName.toLowerCase():'';
-if(et==='img'){if(isPortalImgHost(es))origSetAttr.call(el,'src',toProxyAbs(es));}
-else if(/^http:\\/\\//i.test(es)){origSetAttr.call(el,'src',toProxy(es,false));}
+if(es&&/^http:\\/\\//i.test(es)){origSetAttr.call(el,'src',toProxy(es));}
 }
 }
 }
 });
 obs.observe(document.documentElement,{childList:true,subtree:true});
+}
+var lastPlaySig=0;
+function notifyPortalPlaying(){
+var now=Date.now();
+if(now-lastPlaySig<1200)return;
+lastPlaySig=now;
+try{if(window.parent&&window.parent!==window){window.parent.postMessage({type:'NOVASTREAM_PORTAL_PLAYING'},'*');}}catch(e){}
+}
+document.addEventListener('playing',function(e){
+if(e&&e.target&&(e.target.tagName==='VIDEO'||e.target.tagName==='AUDIO')){notifyPortalPlaying();}
+},true);
+document.addEventListener('play',function(e){
+if(e&&e.target&&(e.target.tagName==='VIDEO'||e.target.tagName==='AUDIO')){notifyPortalPlaying();}
+},true);
+if(window.HTMLMediaElement&&HTMLMediaElement.prototype&&HTMLMediaElement.prototype.play){
+var origMediaPlay=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){
+notifyPortalPlaying();
+return origMediaPlay.apply(this,arguments);
+};
 }
 }catch(e){}})();</script>`;
   }
@@ -322,23 +302,6 @@ obs.observe(document.documentElement,{childList:true,subtree:true});
         return `import ${q}${proxifyUrl(spec)}${q}`;
       }
     );
-    // Rewrite new URL("./...", import.meta.url) so dynamic scripts like mhub-boot.js and compat.js resolve via /api/proxy
-    out = out.replace(
-      /new\s+URL\(\s*(["'])((?:\.{1,2}\/|\/)[^"'\n\r<>]+)\1\s*,\s*import\.meta\.url\s*\)/g,
-      (match, _q, spec) => {
-        if (spec.includes('${')) return match;
-        return `new URL(${JSON.stringify(proxifyUrl(spec))}, location.origin)`;
-      }
-    );
-    // Avoid mhub-boot.js waiting for load + 1500ms grace period when running inside a proxied web browser iframe
-    if (out.includes('var GRACE = 1500;') && out.includes('var resolveReady;')) {
-      out = out
-        .replace('var GRACE = 1500;', 'var GRACE = 0;')
-        .replace(
-          'setTimeout(check, POLL);',
-          'setTimeout(function () { if (!isReal(window.mhub)) settle(false); else check(); }, 0);'
-        );
-    }
     return out;
   }
 
@@ -388,11 +351,14 @@ obs.observe(document.documentElement,{childList:true,subtree:true});
       return `srcset=${quote}${rewritten}${quote}`;
     });
 
-    // Rewrite inline <script> ES module imports while preserving new URL("/", location.href)
-    // so Vuma/.to portals keep same-origin addon URLs and route API calls through our fetch proxy guard
+    // Rewrite inline <script> ES module imports and new URL("/", location.href) base references (used by Vuma/.to portals)
     out = out.replace(/<script([^>]*)>([\s\S]*?)<\/script>/gi, (match, attrs, body) => {
       if (!body || !body.trim()) return match;
-      const nextBody = rewriteJsModuleForProxy(body, finalBaseUrl, customHeadersStr);
+      let nextBody = rewriteJsModuleForProxy(body, finalBaseUrl, customHeadersStr);
+      nextBody = nextBody.replace(
+        /new\s+URL\(\s*["']\/["']\s*,\s*(?:window\.)?location\.href\s*\)/g,
+        `new URL(${JSON.stringify(baseOrigin + '/')})`
+      );
       return `<script${attrs}>${nextBody}</script>`;
     });
 
@@ -525,51 +491,25 @@ obs.observe(document.documentElement,{childList:true,subtree:true});
         });
       }
 
-      // Serve immutable rewritten JS/CSS assets directly from memory cache when available
-      const preCustomHeadersStr = Object.keys(customHeaders).length > 0 ? JSON.stringify(customHeaders) : '';
-      const assetCacheKey = `${targetUrl}|${preCustomHeadersStr}`;
-      if (req.method === 'GET' && req.query.test !== '1' && /\.(m?js|cjs|css)(\?|$)/i.test(parsedTarget.pathname)) {
-        const cached = getCachedAsset(assetCacheKey);
-        if (cached) {
-          res.setHeader('Content-Type', cached.contentType);
-          res.setHeader('Cache-Control', cached.cacheControl);
-          if (cached.etag) res.setHeader('ETag', cached.etag);
-          res.setHeader('Access-Control-Allow-Origin', '*');
-          res.setHeader('Access-Control-Allow-Headers', '*');
-          res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
-          return sendCompressed(req, res, cached.raw, cached.gz);
-        }
-      }
-
-      // Detect web pages, SPA assets, and JSON catalogs vs raw IPTV media streams
-      const isLikelyMediaStream =
-        /\.(m3u8?|mpd|ts|m4s|mp4|mkv|webm|mov|avi|flv|mp3|aac|ogg|flac|m4a)(\?|$)/i.test(parsedTarget.pathname) ||
-        /\/(live\/play|stream|hls|playlist)/i.test(parsedTarget.pathname);
-
-      const chromeStrategy = {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept': '*/*',
-          'Accept-Language': 'fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7',
-          'Referer': `${parsedTarget.origin}/`,
-          'Origin': parsedTarget.origin
-        }
-      };
-      const vlcStrategy = {
-        headers: {
-          'User-Agent': 'VLC/3.0.20 LibVLC/3.0.20',
-          'Accept': '*/*',
-          'Accept-Language': 'fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7'
-        }
-      };
-
       // Default fallback strategies to avoid 403 Forbidden from strict CDNs (Akamai, Cloudflare, Fastly, Infomaniak)
-      if (isLikelyMediaStream) {
-        strategies.push(vlcStrategy, chromeStrategy);
-      } else {
-        strategies.push(chromeStrategy, vlcStrategy);
-      }
       strategies.push(
+        {
+          headers: {
+            'User-Agent': 'VLC/3.0.20 LibVLC/3.0.20',
+            'Accept': '*/*',
+            'Accept-Language': 'fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7',
+            'Connection': 'keep-alive'
+          }
+        },
+        {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'Accept': '*/*',
+            'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8',
+            'Referer': `${parsedTarget.origin}/`,
+            'Origin': parsedTarget.origin
+          }
+        },
         {
           headers: {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
@@ -635,30 +575,14 @@ obs.observe(document.documentElement,{childList:true,subtree:true});
           ? req.headers['content-type']
           : undefined;
 
-      const FORWARDED_CLIENT_HEADERS = [
-        'mhub-token',
-        'mhub-config',
-        'mediahubmx-signature',
-        'mediaurl-signature',
-        'authorization',
-        'accept'
-      ];
-      const forwardedHeaders: Record<string, string> = {};
-      for (const hName of FORWARDED_CLIENT_HEADERS) {
-        const val = req.headers[hName];
-        if (typeof val === 'string' && val.trim()) {
-          forwardedHeaders[hName] = val;
-        }
-      }
-
+      let networkTimeoutCount = 0;
       for (const strat of strategies) {
         try {
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 8000);
+          const timeoutId = setTimeout(() => controller.abort(), 6500);
 
           const fetchHeaders: Record<string, string> = {
             ...strat.headers,
-            ...forwardedHeaders,
             ...(clientRange ? { Range: clientRange } : {}),
             ...(upstreamContentType ? { 'Content-Type': upstreamContentType } : {})
           };
@@ -673,11 +597,16 @@ obs.observe(document.documentElement,{childList:true,subtree:true});
 
           clearTimeout(timeoutId);
 
-          if (response.ok || response.status === 404 || response.status === 410 || response.status === 400 || response.status === 401 || response.status === 500) {
+          if (response.ok || response.status === 404 || response.status === 410) {
             break;
           }
-        } catch (e) {
+        } catch (e: any) {
           lastError = e;
+          networkTimeoutCount += 1;
+          // Don't burn 5x timeouts when an upstream host is unreachable from this server
+          if (networkTimeoutCount >= 2 || e?.cause?.code === 'ENOTFOUND' || e?.cause?.code === 'ECONNREFUSED') {
+            break;
+          }
         }
       }
 
@@ -697,25 +626,10 @@ obs.observe(document.documentElement,{childList:true,subtree:true});
         });
       }
 
-      if (!response) {
+      if (!response || !response.ok) {
         res.setHeader('Access-Control-Allow-Origin', '*');
         res.setHeader('Access-Control-Allow-Headers', '*');
-        return res.status(502).send(`Proxy upstream fetch failed: ${lastError?.message || 'Bad Gateway'}`);
-      }
-
-      if (!response.ok) {
-        res.status(response.status);
-        response.headers.forEach((value, key) => {
-          if (!BLOCKED_RESPONSE_HEADERS.has(key.toLowerCase())) {
-            res.setHeader(key, value);
-          }
-        });
-        res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Access-Control-Allow-Headers', '*');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
-        if (req.method === 'HEAD') return res.end();
-        const errBody = await response.arrayBuffer();
-        return res.send(Buffer.from(errBody));
+        return res.status(response?.status || 502).send(`Proxy upstream fetch failed: ${lastError?.message || 'Bad Gateway'}`);
       }
 
       if (req.method === 'HEAD') {
@@ -773,30 +687,19 @@ obs.observe(document.documentElement,{childList:true,subtree:true});
         res.setHeader('Access-Control-Allow-Headers', '*');
         res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-        return sendCompressed(req, res, Buffer.from(rewritten, 'utf8'));
+        return res.send(rewritten);
       }
-
-      const upstreamCacheControl = response.headers.get('cache-control') || '';
-      const isImmutable = /\bimmutable\b/i.test(upstreamCacheControl);
 
       // Handle CSS files so relative font/image url(...) resolve via /api/proxy
       const isCss = contentType.includes('text/css') || /\.css(\?|$)/i.test(lowerUrl);
       if (isCss) {
         const cssText = await response.text();
         const rewritten = rewriteCssForProxy(cssText, finalBaseUrl, customHeadersStr);
-        const raw = Buffer.from(rewritten, 'utf8');
-        const outType = 'text/css; charset=utf-8';
-        res.setHeader('Content-Type', outType);
-        if (upstreamCacheControl) res.setHeader('Cache-Control', upstreamCacheControl);
+        res.setHeader('Content-Type', 'text/css; charset=utf-8');
         res.setHeader('Access-Control-Allow-Origin', '*');
         res.setHeader('Access-Control-Allow-Headers', '*');
         res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
-        if (isImmutable && raw.byteLength >= 1024) {
-          const gz = await gzipAsync(raw, { level: 4 });
-          setCachedAsset(assetCacheKey, { contentType: outType, cacheControl: upstreamCacheControl, raw, gz });
-          return sendCompressed(req, res, raw, gz);
-        }
-        return sendCompressed(req, res, raw);
+        return res.send(rewritten);
       }
 
       // Handle JS/MJS ES modules so relative import("./chunk.mjs") resolve via /api/proxy
@@ -807,34 +710,11 @@ obs.observe(document.documentElement,{childList:true,subtree:true});
       if (isJs) {
         const jsText = await response.text();
         const rewritten = rewriteJsModuleForProxy(jsText, finalBaseUrl, customHeadersStr);
-        const raw = Buffer.from(rewritten, 'utf8');
-        const outType = 'text/javascript; charset=utf-8';
-        res.setHeader('Content-Type', outType);
-        if (upstreamCacheControl) res.setHeader('Cache-Control', upstreamCacheControl);
+        res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
         res.setHeader('Access-Control-Allow-Origin', '*');
         res.setHeader('Access-Control-Allow-Headers', '*');
         res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
-        if (isImmutable && raw.byteLength >= 1024) {
-          const gz = await gzipAsync(raw, { level: 4 });
-          setCachedAsset(assetCacheKey, { contentType: outType, cacheControl: upstreamCacheControl, raw, gz });
-          return sendCompressed(req, res, raw, gz);
-        }
-        return sendCompressed(req, res, raw);
-      }
-
-      // Compress JSON API catalogs (live channels, TMDB movies/series, manifests) while preserving upstream Cache-Control
-      if (contentType.includes('application/json') || contentType.includes('+json')) {
-        const raw = Buffer.from(await response.arrayBuffer());
-        res.status(response.status);
-        response.headers.forEach((value, key) => {
-          if (!BLOCKED_RESPONSE_HEADERS.has(key.toLowerCase())) {
-            res.setHeader(key, value);
-          }
-        });
-        res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Access-Control-Allow-Headers', '*');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
-        return sendCompressed(req, res, raw);
+        return res.send(rewritten);
       }
 
       // Sniff extensionless IPTV playlists (e.g. http://host:8080/live/user/pass/1234 returning text/plain or octet-stream)
@@ -878,16 +758,24 @@ obs.observe(document.documentElement,{childList:true,subtree:true});
             closed = true;
             reader.cancel().catch(() => {});
           });
+          res.on('error', () => {
+            closed = true;
+            reader.cancel().catch(() => {});
+          });
 
-          res.write(Buffer.from(first.value));
-          while (!closed) {
-            const next = await reader.read();
-            if (next.done || !next.value) break;
-            if (!res.write(Buffer.from(next.value))) {
-              await new Promise<void>((resolve) => res.once('drain', resolve));
+          try {
+            res.write(Buffer.from(first.value));
+            while (!closed) {
+              const next = await reader.read();
+              if (next.done || !next.value) break;
+              if (!res.write(Buffer.from(next.value))) {
+                await new Promise<void>((resolve) => res.once('drain', resolve));
+              }
             }
+          } catch {
+            // Upstream stream ended or aborted cleanly
           }
-          if (!closed) res.end();
+          if (!closed && !res.writableEnded) res.end();
           return;
         }
       }
@@ -908,6 +796,12 @@ obs.observe(document.documentElement,{childList:true,subtree:true});
       // Real-time zero-copy streaming for continuous live streams and large chunks
       if (response.body) {
         const nodeStream = Readable.fromWeb(response.body as any);
+        nodeStream.on('error', () => {
+          if (!res.writableEnded) res.end();
+        });
+        res.on('error', () => {
+          nodeStream.destroy();
+        });
         nodeStream.pipe(res);
         req.on('close', () => {
           nodeStream.destroy();
@@ -926,6 +820,126 @@ obs.observe(document.documentElement,{childList:true,subtree:true});
   app.head(['/api/proxy', '/proxy'], proxyHandler);
   app.post(['/api/proxy', '/proxy'], express.raw({ type: '*/*', limit: '5mb' }), proxyHandler);
 
+  // Batch Stream Health Checker (SSRF-guarded)
+  app.post('/api/health-check', express.json({ limit: '100kb' }), async (req, res) => {
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+    const items = rawItems.slice(0, 25) as Array<{ id?: string; url?: string }>;
+    const results: Record<string, { ok: boolean; status: number; latencyMs: number; error?: string }> = {};
+
+    const probeOne = async (item: { id?: string; url?: string }) => {
+      const id = String(item?.id || '');
+      const url = String(item?.url || '').split('|')[0].trim();
+      if (!id || !url) return;
+
+      const safeUrl = isSafeExternalHttpUrl(url);
+      if (!safeUrl) {
+        results[id] = { ok: false, status: 400, latencyMs: 0, error: 'URL invalide ou non autorisée' };
+        return;
+      }
+
+      const start = Date.now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4500);
+
+      try {
+        let upstream = await fetch(safeUrl.href, {
+          method: 'HEAD',
+          redirect: 'follow',
+          headers: {
+            'User-Agent': 'VLC/3.0.20 LibVLC/3.0.20',
+            'Accept': '*/*'
+          },
+          signal: controller.signal
+        });
+
+        if (!upstream.ok && upstream.status !== 404) {
+          upstream = await fetch(safeUrl.href, {
+            method: 'GET',
+            redirect: 'follow',
+            headers: {
+              'User-Agent': 'VLC/3.0.20 LibVLC/3.0.20',
+              'Accept': '*/*',
+              'Range': 'bytes=0-1024'
+            },
+            signal: controller.signal
+          });
+        }
+
+        clearTimeout(timer);
+        const latencyMs = Date.now() - start;
+        results[id] = {
+          ok: upstream.ok || upstream.status === 206,
+          status: upstream.status,
+          latencyMs
+        };
+      } catch (err: any) {
+        clearTimeout(timer);
+        results[id] = {
+          ok: false,
+          status: 0,
+          latencyMs: Date.now() - start,
+          error: err?.name === 'AbortError' ? 'Timeout' : (err?.message || 'Injoignable')
+        };
+      }
+    };
+
+    // Process in concurrent batches of 6
+    for (let i = 0; i < items.length; i += 6) {
+      await Promise.all(items.slice(i, i + 6).map(probeOne));
+    }
+
+    res.json({ results });
+  });
+
+  // External XMLTV EPG Fetcher (supports .xml and .xml.gz with SSRF validation)
+  app.get('/api/xmltv', async (req, res) => {
+    const rawUrl = String(req.query.url || '').trim();
+    const safeUrl = isSafeExternalHttpUrl(rawUrl);
+    if (!safeUrl) {
+      return res.status(400).send('URL XMLTV invalide ou non autorisée');
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const upstream = await fetch(safeUrl.href, {
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'NOVASTREAM-EPG/1.0',
+          'Accept': 'application/xml, text/xml, application/gzip, */*'
+        },
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+
+      if (!upstream.ok) {
+        return res.status(upstream.status).send(`Erreur XMLTV distant (${upstream.status})`);
+      }
+
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      if (buf.byteLength > 20 * 1024 * 1024) {
+        return res.status(413).send('Fichier XMLTV trop volumineux (>20 Mo)');
+      }
+
+      let xmlText: string;
+      const isGzip =
+        safeUrl.pathname.toLowerCase().endsWith('.gz') ||
+        (buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b);
+      if (isGzip) {
+        xmlText = gunzipSync(buf).toString('utf8');
+      } else {
+        xmlText = buf.toString('utf8');
+      }
+
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
+      return res.send(xmlText);
+    } catch (err: any) {
+      clearTimeout(timer);
+      return res.status(502).send(`Impossible de charger le guide XMLTV : ${err?.message || 'Erreur réseau'}`);
+    }
+  });
+
   // Vite development middleware
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
@@ -933,11 +947,6 @@ obs.observe(document.documentElement,{childList:true,subtree:true});
     });
     app.use(vite.middlewares);
   } else {
-    app.get('/sw.js', (_req, res) => {
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-      res.sendFile(path.resolve(__dirname, 'dist', 'sw.js'));
-    });
     app.use(express.static(path.resolve(__dirname, 'dist')));
     app.get('*', (req, res) => {
       res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
