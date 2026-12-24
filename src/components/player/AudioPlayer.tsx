@@ -11,6 +11,7 @@ import { SpatialAudioPlayer } from './SpatialAudioPlayer';
 import { CastModal } from '../common/CastModal';
 import { secureUrl } from '../../services/secureStream';
 import { StationIcon } from '../radio/StationIcon';
+import { useRadioMetadata } from '../../hooks/useRadioMetadata';
 
 export function AudioPlayer() {
   const location = useLocation();
@@ -56,6 +57,16 @@ export function AudioPlayer() {
   const [isCastModalOpen, setIsCastModalOpen] = useState(false);
   const [stage, setStage] = useState<PlaybackStage>('proxy-cors');
   const [candidateIndex, setCandidateIndex] = useState(0);
+  const [artworkFailedUrl, setArtworkFailedUrl] = useState<string | null>(null);
+
+  const liveMeta = useRadioMetadata(
+    currentTrack?.type === 'radio' ? currentTrack.url : null,
+    isPlaying && currentTrack?.type === 'radio'
+  );
+  const liveArtworkUrl =
+    liveMeta?.artworkUrl && liveMeta.artworkUrl !== artworkFailedUrl
+      ? liveMeta.artworkUrl
+      : null;
 
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
@@ -400,11 +411,23 @@ export function AudioPlayer() {
                 title="Ouvrir le visualiseur d'ondes"
                 aria-label="Ouvrir le visualiseur d'ondes"
               >
-                <StationIcon
-                  station={currentTrack}
-                  size="md"
-                  isPlaying={isPlaying && !loadError}
-                />
+                {liveArtworkUrl ? (
+                  <div className="w-11 h-11 rounded-xl overflow-hidden border border-white/15 bg-black">
+                    <img
+                      src={liveArtworkUrl}
+                      alt={liveMeta?.rawTitle || currentTrack.title}
+                      referrerPolicy="no-referrer"
+                      onError={() => setArtworkFailedUrl(liveArtworkUrl)}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <StationIcon
+                    station={currentTrack}
+                    size="md"
+                    isPlaying={isPlaying && !loadError}
+                  />
+                )}
               </button>
 
               {/* Station Title & Status: opens the responsive Studio Player Sheet */}
@@ -417,8 +440,18 @@ export function AudioPlayer() {
                   {currentTrack.title}
                 </div>
                 <div className="flex items-center gap-1.5 text-[10px] text-[#E50914] font-mono font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#E50914] animate-ping shrink-0" />
-                  <span className="truncate">{loadError ? 'Flux indisponible' : isSpatialEnabled ? 'SON SPATIAL 3D' : 'RADIO EN DIRECT'}</span>
+                  {!liveMeta?.rawTitle && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#E50914] animate-ping shrink-0" />
+                  )}
+                  <span className={`truncate ${liveMeta?.rawTitle ? 'text-zinc-300 font-sans font-medium text-[11px]' : ''}`}>
+                    {loadError
+                      ? 'Flux indisponible'
+                      : isPlaying && liveMeta?.rawTitle
+                        ? liveMeta.rawTitle
+                        : isSpatialEnabled
+                          ? 'SON SPATIAL 3D'
+                          : 'RADIO EN DIRECT'}
+                  </span>
                 </div>
               </div>
 

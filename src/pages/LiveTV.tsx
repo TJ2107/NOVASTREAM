@@ -11,7 +11,11 @@ import {
   Grid2X2,
   PictureInPicture2,
   Lock,
-  X
+  X,
+  Film,
+  Gauge,
+  QrCode,
+  MoreVertical
 } from 'lucide-react';
 import { useAppStore, type MediaItem } from '../store/useAppStore';
 import { useMiniPlayerStore } from '../store/useMiniPlayerStore';
@@ -21,8 +25,10 @@ import { AddSourceModal } from '../components/common/AddSourceModal';
 import { VPNBadge } from '../components/common/VPNBadge';
 import { SleepTimerControl } from '../components/common/SleepTimerControl';
 import { ParentalPinModal, isChannelLockedByParental } from '../components/common/ParentalPinModal';
+import { ShareQRModal } from '../components/common/ShareQRModal';
 import { EPGGuide } from '../components/tv/EPGGuide';
 import { ChannelIcon } from '../components/tv/ChannelIcon';
+import { DVRLibraryModal } from '../components/tv/DVRLibraryModal';
 import { loadXmltvGuide, matchChannelToXmltvId } from '../services/xmltvService';
 
 const CATEGORIES = [
@@ -42,7 +48,14 @@ export function LiveTV() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const { sources, tvMode, parentalControl, parentalUnlockedUntil } = useAppStore();
+  const {
+    sources,
+    tvMode,
+    parentalControl,
+    parentalUnlockedUntil,
+    lowDataMode,
+    toggleLowDataMode
+  } = useAppStore();
   const { openMiniTV, closeMiniTV } = useMiniPlayerStore();
   const channels = useMemo(() => sources.filter((s) => s.type === 'live'), [sources]);
 
@@ -52,6 +65,9 @@ export function LiveTV() {
     new URLSearchParams(location.search).get('view') === 'epg' ? 'epg' : 'grid'
   );
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isDVRModalOpen, setIsDVRModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [pinPromptOpen, setPinPromptOpen] = useState(false);
   const [pendingPinAction, setPendingPinAction] = useState<(() => void) | null>(null);
   const [channelDigits, setChannelDigits] = useState('');
@@ -59,6 +75,18 @@ export function LiveTV() {
   const osdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const digitsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const guideRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target as Node)) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isMobileMenuOpen]);
 
   useEffect(() => {
     const viewParam = new URLSearchParams(location.search).get('view');
@@ -316,10 +344,10 @@ export function LiveTV() {
       <div
         data-tv-player-active={tvMode ? 'true' : undefined}
         onMouseMove={flashTvOsd}
-        className="h-screen w-full flex flex-col bg-[#000000] text-white overflow-hidden relative"
+        className="h-[100dvh] w-full flex flex-col bg-[#000000] text-white overflow-hidden relative"
       >
         {/* Responsive Top Control Bar */}
-        <div className="h-14 px-2.5 sm:px-4 flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#08080c]/95 backdrop-blur-xl z-20 flex-shrink-0">
+        <div className="h-14 px-2 sm:px-4 flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#08080c]/95 backdrop-blur-xl z-20 flex-shrink-0">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
@@ -333,7 +361,7 @@ export function LiveTV() {
 
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <ChannelIcon channel={currentChannel} size="xs" />
-              <span className="font-mono text-xs text-zinc-400 tabular-nums shrink-0">
+              <span className="font-mono text-xs text-zinc-400 tabular-nums shrink-0 hidden xs:inline">
                 {String(currentChannelIndex + 1).padStart(2, '0')}
               </span>
               <span className="font-semibold text-sm md:text-base text-white truncate">
@@ -345,8 +373,48 @@ export function LiveTV() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Desktop / Tablet inline controls */}
+          <div className="hidden md:flex items-center gap-2 shrink-0">
             <SleepTimerControl compact />
+
+            <button
+              type="button"
+              onClick={toggleLowDataMode}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors border ${
+                lowDataMode
+                  ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                  : 'bg-white/[0.05] hover:bg-white/[0.12] border-white/[0.08] text-zinc-200 hover:text-white'
+              }`}
+              title={
+                lowDataMode
+                  ? 'Mode Économie de Données actif (qualité 360p/480p)'
+                  : 'Activer le Mode Économie de Données (forfaits mobiles)'
+              }
+              aria-label={lowDataMode ? 'Économie de données active' : 'Économie de données'}
+            >
+              <Gauge className={`w-4 h-4 shrink-0 ${lowDataMode ? 'text-emerald-400' : 'text-zinc-400'}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsShareModalOpen(true)}
+              className="min-w-[38px] h-9 px-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] text-xs font-medium text-zinc-200 hover:text-white flex items-center justify-center gap-1.5 transition-colors border border-white/[0.08]"
+              title="Partager cette chaîne par QR Code ou lien direct"
+              aria-label="Partager cette chaîne"
+            >
+              <QrCode className="w-4 h-4 text-zinc-200 shrink-0" />
+              <span className="hidden xl:inline">Partager</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsDVRModalOpen(true)}
+              className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] text-zinc-200 hover:text-white flex items-center justify-center transition-colors border border-white/[0.08]"
+              title="Mes replays et extraits enregistrés hors ligne (DVR)"
+              aria-label="Replays DVR"
+            >
+              <Film className="w-4 h-4 text-amber-400 shrink-0" />
+            </button>
 
             <button
               type="button"
@@ -354,26 +422,116 @@ export function LiveTV() {
                 openMiniTV(currentChannel);
                 navigate('/tv');
               }}
-              className="min-w-[40px] h-10 sm:h-9 px-2.5 sm:px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] text-xs font-medium text-zinc-200 hover:text-white flex items-center justify-center gap-1.5 transition-colors border border-white/[0.08]"
+              className="min-w-[38px] h-9 px-2.5 sm:px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] text-xs font-medium text-zinc-200 hover:text-white flex items-center justify-center gap-1.5 transition-colors border border-white/[0.08]"
               title="Continuer à regarder dans le mini-lecteur flottant"
             >
               <PictureInPicture2 className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span className="hidden md:inline">Mini-lecteur</span>
+              <span className="hidden lg:inline">Mini-lecteur</span>
             </button>
 
             <button
               type="button"
               onClick={() => navigate('/multiview')}
-              className="min-w-[40px] h-10 sm:h-9 px-2.5 sm:px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] text-xs font-medium text-zinc-200 hover:text-white flex items-center justify-center gap-1.5 transition-colors border border-white/[0.08]"
+              className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] text-zinc-200 hover:text-white flex items-center justify-center transition-colors border border-white/[0.08]"
               title="Basculer vers le mode mosaïque (2 à 4 chaînes)"
+              aria-label="Mosaïque"
             >
               <Grid2X2 className="w-4 h-4 text-[#E50914] shrink-0" />
-              <span className="hidden sm:inline">Mosaïque</span>
             </button>
 
-            <div className="hidden sm:block">
-              <VPNBadge compact />
-            </div>
+            <VPNBadge compact />
+          </div>
+
+          {/* Mobile compact controls: Share + Overflow Menu so channel title stays spacious */}
+          <div ref={mobileMenuRef} className="flex md:hidden items-center gap-1.5 shrink-0 relative">
+            <button
+              type="button"
+              onClick={() => setIsShareModalOpen(true)}
+              className="w-10 h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] text-zinc-200 flex items-center justify-center border border-white/[0.08]"
+              title="Partager cette chaîne (QR Code)"
+              aria-label="Partager cette chaîne"
+            >
+              <QrCode className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-colors ${
+                isMobileMenuOpen || lowDataMode
+                  ? 'bg-white/[0.12] border-white/20 text-white'
+                  : 'bg-white/[0.05] border-white/[0.08] text-zinc-200'
+              }`}
+              aria-label="Plus d'options"
+              aria-expanded={isMobileMenuOpen}
+            >
+              <MoreVertical className="w-4 h-4" />
+            </button>
+
+            {isMobileMenuOpen && (
+              <div className="absolute right-0 top-12 w-56 rounded-2xl bg-[#101018]/98 border border-white/15 shadow-2xl p-2 space-y-1 backdrop-blur-xl z-50">
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleLowDataMode();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className={`w-full h-11 px-3 rounded-xl text-xs font-medium flex items-center justify-between transition-colors ${
+                    lowDataMode
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'text-zinc-200 hover:bg-white/[0.08]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Gauge className={`w-4 h-4 ${lowDataMode ? 'text-emerald-400' : 'text-zinc-400'}`} />
+                    <span>Économie de données</span>
+                  </span>
+                  <span className="text-[11px] font-mono">{lowDataMode ? 'ON' : 'OFF'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    setIsDVRModalOpen(true);
+                  }}
+                  className="w-full h-11 px-3 rounded-xl text-xs font-medium text-zinc-200 hover:bg-white/[0.08] flex items-center gap-2.5 transition-colors"
+                >
+                  <Film className="w-4 h-4 text-amber-400" />
+                  <span>Replays DVR hors ligne</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    openMiniTV(currentChannel);
+                    navigate('/tv');
+                  }}
+                  className="w-full h-11 px-3 rounded-xl text-xs font-medium text-zinc-200 hover:bg-white/[0.08] flex items-center gap-2.5 transition-colors"
+                >
+                  <PictureInPicture2 className="w-4 h-4 text-cyan-400" />
+                  <span>Mini-lecteur flottant</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    navigate('/multiview');
+                  }}
+                  className="w-full h-11 px-3 rounded-xl text-xs font-medium text-zinc-200 hover:bg-white/[0.08] flex items-center gap-2.5 transition-colors"
+                >
+                  <Grid2X2 className="w-4 h-4 text-[#E50914]" />
+                  <span>Mode Mosaïque</span>
+                </button>
+
+                <div className="pt-1 mt-1 border-t border-white/[0.08] px-1 flex items-center justify-between gap-2">
+                  <SleepTimerControl compact />
+                  <VPNBadge compact />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -493,6 +651,14 @@ export function LiveTV() {
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
+
+        <DVRLibraryModal isOpen={isDVRModalOpen} onClose={() => setIsDVRModalOpen(false)} />
+
+        <ShareQRModal
+          isOpen={isShareModalOpen}
+          onClose={() => setIsShareModalOpen(false)}
+          item={currentChannel}
+        />
       </div>
     );
   }
@@ -516,60 +682,84 @@ export function LiveTV() {
             </p>
           </div>
 
-          {/* Action Controls & View Switcher */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
-            <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-xl bg-[#0e0e13] border border-white/[0.08]">
+          {/* Action Controls & View Switcher (icon-only toolbar) */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0e0e13] border border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
-                className={`h-9 sm:h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`w-10 h-9 sm:w-9 sm:h-8 rounded-lg flex items-center justify-center transition-colors ${
                   viewMode === 'grid'
-                    ? 'bg-white text-black font-semibold'
+                    ? 'bg-white text-black'
                     : 'text-zinc-400 hover:text-white'
                 }`}
+                title="Chaînes"
+                aria-label="Chaînes"
               >
-                <Tv className="w-3.5 h-3.5 shrink-0" />
-                <span>Chaînes</span>
+                <Tv className="w-4 h-4 shrink-0" />
               </button>
 
               <button
                 type="button"
                 onClick={() => setViewMode('epg')}
-                className={`h-9 sm:h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`w-10 h-9 sm:w-9 sm:h-8 rounded-lg flex items-center justify-center transition-colors ${
                   viewMode === 'epg'
-                    ? 'bg-white text-black font-semibold'
+                    ? 'bg-white text-black'
                     : 'text-zinc-400 hover:text-white'
                 }`}
+                title="Guide EPG"
+                aria-label="Guide EPG"
               >
-                <Calendar className="w-3.5 h-3.5 shrink-0" />
-                <span>Guide EPG</span>
+                <Calendar className="w-4 h-4 shrink-0" />
               </button>
 
               <button
                 type="button"
                 onClick={() => navigate('/multiview')}
-                className="h-9 sm:h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors whitespace-nowrap"
+                className="w-10 h-9 sm:w-9 sm:h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors"
                 title="Ouvrir le mode Mosaïque (2 à 4 chaînes simultanées)"
+                aria-label="Mosaïque"
               >
-                <Grid2X2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Mosaïque</span>
+                <Grid2X2 className="w-4 h-4 shrink-0" />
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="hidden md:block">
-                <VPNBadge compact />
-              </div>
+            <button
+              type="button"
+              onClick={toggleLowDataMode}
+              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors border ${
+                lowDataMode
+                  ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                  : 'bg-[#0e0e13] hover:bg-white/[0.08] border-white/[0.08] text-zinc-300 hover:text-white'
+              }`}
+              title="Forcer les résolutions économiques (360p/480p) pour préserver votre forfait mobile"
+              aria-label={lowDataMode ? 'Économie de données active' : 'Économie de données'}
+            >
+              <Gauge className={`w-4 h-4 shrink-0 ${lowDataMode ? 'text-emerald-400' : 'text-zinc-400'}`} />
+            </button>
 
-              <button
-                type="button"
-                onClick={handleOpenAddModal}
-                className="flex-1 sm:flex-initial h-10 px-4 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 shadow-sm shadow-[#E50914]/25"
-              >
-                <Plus className="w-4 h-4 shrink-0" />
-                <span>Ajouter une chaîne</span>
-              </button>
+            <button
+              type="button"
+              onClick={() => setIsDVRModalOpen(true)}
+              className="w-10 h-10 rounded-xl bg-[#0e0e13] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 hover:text-white flex items-center justify-center transition-colors"
+              title="Consulter vos replays et extraits enregistrés hors ligne (DVR)"
+              aria-label="Replays DVR"
+            >
+              <Film className="w-4 h-4 text-amber-400 shrink-0" />
+            </button>
+
+            <div className="hidden md:block">
+              <VPNBadge compact />
             </div>
+
+            <button
+              type="button"
+              onClick={handleOpenAddModal}
+              className="flex-1 sm:flex-initial h-10 px-4 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 shadow-sm shadow-[#E50914]/25"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>Ajouter une chaîne</span>
+            </button>
           </div>
         </div>
       </header>
@@ -605,13 +795,13 @@ export function LiveTV() {
               )}
             </div>
 
-            <div className="flex order-2 lg:order-1 gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+            <div className="flex order-2 lg:order-1 gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none -mx-1 px-1">
               {CATEGORIES.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`h-9 px-3.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors shrink-0 border ${
+                  className={`h-10 sm:h-9 px-3.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors shrink-0 border ${
                     selectedCategory === cat
                       ? 'bg-white text-black border-white font-semibold'
                       : 'bg-[#0e0e13] text-zinc-400 border-white/[0.07] hover:text-white hover:border-white/[0.16]'
@@ -688,6 +878,8 @@ export function LiveTV() {
           fn?.();
         }}
       />
+
+      <DVRLibraryModal isOpen={isDVRModalOpen} onClose={() => setIsDVRModalOpen(false)} />
     </div>
   );
 }

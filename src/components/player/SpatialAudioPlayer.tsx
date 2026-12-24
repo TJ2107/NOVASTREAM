@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Play,
   Pause,
@@ -21,6 +21,7 @@ import {
 import { useAppStore, type MediaItem } from '../../store/useAppStore';
 import { useAudioStore, SPATIAL_PRESETS, type SpatialPreset } from '../../store/useAudioStore';
 import { StationIcon } from '../radio/StationIcon';
+import { useRadioMetadata } from '../../hooks/useRadioMetadata';
 
 // Helper to format time in mm:ss
 function formatTime(seconds: number): string {
@@ -76,6 +77,16 @@ export function SpatialAudioPlayer({ isOpen = true, onClose, embedded = false }:
   const isLiveStream = useMemo(() => {
     return currentTrack ? currentTrack.type === 'radio' || currentTrack.type === 'live' : true;
   }, [currentTrack]);
+
+  const [artworkFailedUrl, setArtworkFailedUrl] = useState<string | null>(null);
+  const liveMeta = useRadioMetadata(
+    currentTrack?.type === 'radio' ? currentTrack.url : null,
+    isPlaying && currentTrack?.type === 'radio'
+  );
+  const liveArtworkUrl =
+    liveMeta?.artworkUrl && liveMeta.artworkUrl !== artworkFailedUrl
+      ? liveMeta.artworkUrl
+      : null;
 
   // Handle local audio file upload (MP3, WAV, AAC, M4A, FLAC)
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -187,7 +198,15 @@ export function SpatialAudioPlayer({ isOpen = true, onClose, embedded = false }:
 
                 {/* Center Record Label */}
                 <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-red-600 to-purple-700 p-0.5 flex items-center justify-center shadow-inner relative z-10 overflow-hidden">
-                  {currentTrack ? (
+                  {liveArtworkUrl ? (
+                    <img
+                      src={liveArtworkUrl}
+                      alt={liveMeta?.rawTitle || currentTrack?.title || 'Pochette'}
+                      referrerPolicy="no-referrer"
+                      onError={() => setArtworkFailedUrl(liveArtworkUrl)}
+                      className="w-full h-full object-cover rounded-full"
+                    />
+                  ) : currentTrack ? (
                     <StationIcon station={currentTrack} size="lg" className="w-full h-full rounded-full border-0" />
                   ) : (
                     <Disc className="w-5 h-5 sm:w-7 sm:h-7 text-white" />
@@ -205,14 +224,18 @@ export function SpatialAudioPlayer({ isOpen = true, onClose, embedded = false }:
                 <span>·</span>
                 <span>{isLiveStream ? 'FLUX DIRECT' : 'PISTE LOCALE'}</span>
                 <span>·</span>
-                <span>HD 128 KBPS</span>
+                <span>{liveMeta?.bitrate ? `${liveMeta.bitrate} KBPS` : 'HD 128 KBPS'}</span>
               </div>
               <h3 className="text-sm xs:text-base sm:text-lg font-black text-white truncate px-2">
                 {currentTrack ? currentTrack.title : 'Aucune station sélectionnée'}
               </h3>
-              <p className="text-[11px] sm:text-xs text-white/50 truncate max-w-xs mx-auto">
+              <p className="text-[11px] sm:text-xs text-zinc-300 truncate max-w-xs mx-auto">
                 {currentTrack
-                  ? currentTrack.description || 'Radio en diffusion continue'
+                  ? isPlaying && liveMeta?.rawTitle
+                    ? liveMeta.artist
+                      ? `${liveMeta.track} · ${liveMeta.artist}`
+                      : liveMeta.rawTitle
+                    : currentTrack.description || 'Radio en diffusion continue'
                   : 'Sélectionnez une station dans la liste ci-dessous'}
               </p>
 

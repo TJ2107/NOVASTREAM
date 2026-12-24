@@ -940,6 +940,77 @@ return origMediaPlay.apply(this,arguments);
     }
   });
 
+  // Live Radio ICY Metadata reader (SSRF-validated, reads only first metadata block)
+  app.get('/api/radio-metadata', async (req, res) => {
+    const rawUrl = String(req.query.url || '').trim();
+    const safeUrl = isSafeExternalHttpUrl(rawUrl);
+    if (!safeUrl) {
+      return res.status(400).json({ error: 'URL audio invalide' });
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5500);
+
+    try {
+      const upstream = await fetch(safeUrl.href, {
+        redirect: 'follow',
+        headers: {
+          'Icy-MetaData': '1',
+          'User-Agent': 'NOVASTREAM-Radio/1.0'
+        },
+        signal: controller.signal
+      });
+
+      const stationName = upstream.headers.get('icy-name') || null;
+      const bitrate = upstream.headers.get('icy-br') || null;
+      const metaintStr = upstream.headers.get('icy-metaint');
+      const metaint = metaintStr ? parseInt(metaintStr, 10) : 0;
+
+      let streamTitle: string | null = null;
+
+      if (metaint > 0 && metaint <= 131072 && upstream.body) {
+        const reader = upstream.body.getReader();
+        const chunks: Uint8Array[] = [];
+        let total = 0;
+        const target = metaint + 4081; // audio block + max ICY metadata chunk
+
+        while (total < target) {
+          const { done, value } = await reader.read();
+          if (done || !value) break;
+          chunks.push(value);
+          total += value.byteLength;
+          if (total >= metaint + 1) {
+            const combined = Buffer.concat(chunks);
+            const metaLen = combined[metaint] * 16;
+            if (metaLen === 0 || combined.length >= metaint + 1 + metaLen) {
+              if (metaLen > 0) {
+                const metaStr = combined
+                  .subarray(metaint + 1, metaint + 1 + metaLen)
+                  .toString('utf8')
+                  .replace(/\0+$/g, '');
+                const match = metaStr.match(/StreamTitle='([^']*)'/i);
+                if (match && match[1]) {
+                  streamTitle = match[1].trim();
+                }
+              }
+              break;
+            }
+          }
+        }
+        reader.cancel().catch(() => {});
+      } else {
+        upstream.body?.cancel().catch(() => {});
+      }
+
+      clearTimeout(timer);
+      res.setHeader('Cache-Control', 'no-cache');
+      return res.json({ streamTitle, stationName, bitrate });
+    } catch {
+      clearTimeout(timer);
+      return res.json({ streamTitle: null, stationName: null, bitrate: null });
+    }
+  });
+
   // Vite development middleware
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({

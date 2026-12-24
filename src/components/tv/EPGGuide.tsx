@@ -13,10 +13,15 @@ import {
   Trash2,
   RefreshCw,
   List,
-  Columns
+  Columns,
+  Bell,
+  BellRing,
+  Check
 } from 'lucide-react';
 import { type MediaItem } from '../../store/useAppStore';
 import { ChannelIcon } from './ChannelIcon';
+import { useEPGReminderStore } from '../../store/useEPGReminderStore';
+import { EPGRemindersListModal } from './EPGReminderModal';
 import {
   loadXmltvGuide,
   saveXmltvGuide,
@@ -165,11 +170,18 @@ export function EPGGuide({ channels, onSelectChannel }: EPGGuideProps) {
   );
   const [xmltvGuide, setXmltvGuide] = useState<XmltvGuideStore | null>(() => loadXmltvGuide());
   const [showXmltvModal, setShowXmltvModal] = useState(false);
+  const [showRemindersListModal, setShowRemindersListModal] = useState(false);
   const [xmltvUrl, setXmltvUrl] = useState('');
   const [xmltvLoading, setXmltvLoading] = useState(false);
   const [xmltvError, setXmltvError] = useState<string | null>(null);
   const xmltvFileRef = useRef<HTMLInputElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const { reminders, addReminder, removeReminder, isReminderSet } = useEPGReminderStore();
+  const pendingRemindersCount = useMemo(() => {
+    const curTime = now.getTime();
+    return reminders.filter((r) => !r.triggered && r.endTime > curTime).length;
+  }, [reminders, now]);
 
   const PAGE_SIZE = 25;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -337,12 +349,12 @@ export function EPGGuide({ channels, onSelectChannel }: EPGGuideProps) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#07070b] border border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setLayoutMode('list')}
-                className={`h-8 px-2.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors ${
                   layoutMode === 'list' ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white'
                 }`}
                 title="Vue Programme en cours (optimisée mobile & tablette)"
@@ -353,7 +365,7 @@ export function EPGGuide({ channels, onSelectChannel }: EPGGuideProps) {
               <button
                 type="button"
                 onClick={() => setLayoutMode('timeline')}
-                className={`h-8 px-2.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                className={`h-9 sm:h-8 px-2.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors ${
                   layoutMode === 'timeline' ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white'
                 }`}
                 title="Vue Grille horaire complète"
@@ -378,6 +390,21 @@ export function EPGGuide({ channels, onSelectChannel }: EPGGuideProps) {
             >
               <Upload className="w-3.5 h-3.5 shrink-0" />
               <span>{xmltvGuide ? `XMLTV (${xmltvGuide.channels.length})` : 'XMLTV'}</span>
+            </button>
+
+            {/* Program Reminders Modal Trigger */}
+            <button
+              type="button"
+              onClick={() => setShowRemindersListModal(true)}
+              className={`h-10 sm:h-9 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                pendingRemindersCount > 0
+                  ? 'bg-red-950/60 border-red-500/40 text-red-200 hover:bg-red-900/60 shadow-sm shadow-red-950'
+                  : 'bg-white/[0.05] border-white/[0.1] text-zinc-300 hover:text-white hover:bg-white/[0.1]'
+              }`}
+              title="Voir et gérer mes rappels d'émissions (alertes 5 min avant le direct)"
+            >
+              <BellRing className={`w-3.5 h-3.5 shrink-0 ${pendingRemindersCount > 0 ? 'text-[#E50914] animate-pulse' : ''}`} />
+              <span>Rappels {pendingRemindersCount > 0 && `(${pendingRemindersCount})`}</span>
             </button>
           </div>
         </div>
@@ -508,10 +535,12 @@ export function EPGGuide({ channels, onSelectChannel }: EPGGuideProps) {
         <div className="rounded-2xl bg-[#0c0c10] border border-white/[0.08] overflow-hidden shadow-2xl relative">
           <div className="flex">
             {/* Left Column: Fixed Channel Logos & Headers (compact on smaller viewports) */}
-            <div className="w-36 sm:w-48 md:w-56 flex-shrink-0 border-r border-white/[0.08] bg-[#08080c] z-20">
-              <div className="h-12 px-3 flex items-center gap-2 border-b border-white/[0.08] text-xs font-mono font-semibold text-zinc-400 bg-[#07070b]">
+            <div className="w-28 sm:w-44 md:w-56 flex-shrink-0 border-r border-white/[0.08] bg-[#08080c] z-20">
+              <div className="h-12 px-2.5 sm:px-3 flex items-center gap-1.5 sm:gap-2 border-b border-white/[0.08] text-[11px] sm:text-xs font-mono font-semibold text-zinc-400 bg-[#07070b]">
                 <Tv className="w-3.5 h-3.5 text-[#E50914] shrink-0" />
-                <span className="truncate">CHAÎNES ({displayedChannels.length})</span>
+                <span className="truncate">
+                  <span className="hidden sm:inline">CHAÎNES </span>({displayedChannels.length})
+                </span>
               </div>
 
               <div className="divide-y divide-white/[0.05]">
@@ -519,7 +548,7 @@ export function EPGGuide({ channels, onSelectChannel }: EPGGuideProps) {
                   <div
                     key={channel.id}
                     onClick={() => onSelectChannel(channel)}
-                    className="h-20 px-2.5 sm:px-3 flex items-center gap-2 sm:gap-3 hover:bg-white/[0.04] transition-colors cursor-pointer group"
+                    className="h-20 px-2 sm:px-3 flex items-center gap-2 sm:gap-3 hover:bg-white/[0.04] transition-colors cursor-pointer group"
                   >
                     <span className="font-mono text-[10px] text-zinc-500 w-4 text-center hidden sm:inline tabular-nums">
                       {idx + 1}
@@ -529,7 +558,7 @@ export function EPGGuide({ channels, onSelectChannel }: EPGGuideProps) {
                       <span className="font-semibold text-xs text-white block truncate group-hover:text-[#E50914] transition-colors">
                         {channel.title}
                       </span>
-                      <span className="text-[11px] text-zinc-500 block truncate">
+                      <span className="text-[11px] text-zinc-500 hidden sm:block truncate">
                         {channel.group || 'Direct TV'}
                       </span>
                     </div>
@@ -709,34 +738,99 @@ export function EPGGuide({ channels, onSelectChannel }: EPGGuideProps) {
               </div>
             )}
 
-            <div className="pt-2 flex items-center justify-end gap-3">
-              <button
-                onClick={() => setSelectedProgram(null)}
-                className="px-4 py-2 rounded-xl glass hover:bg-white/10 text-white/70 hover:text-white text-xs font-medium transition"
-              >
-                Fermer
-              </button>
+            <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5">
               {(() => {
                 const targetChan = channels.find((c) => c.id === selectedProgram.channelId);
+                const isSet = isReminderSet(selectedProgram.channelId, selectedProgram.title, selectedProgram.start.getTime());
+                const isPast = selectedProgram.end.getTime() <= now.getTime();
+
+                if (isPast) return <div className="hidden sm:block" />;
+
                 return (
                   <button
+                    type="button"
                     onClick={() => {
-                      if (targetChan) {
-                        onSelectChannel(targetChan);
-                        setSelectedProgram(null);
+                      if (isSet) {
+                        const existing = reminders.find(
+                          (r) =>
+                            r.channelId === selectedProgram.channelId &&
+                            r.programTitle === selectedProgram.title &&
+                            Math.abs(r.startTime - selectedProgram.start.getTime()) < 5 * 60 * 1000
+                        );
+                        if (existing) removeReminder(existing.id);
+                      } else {
+                        addReminder({
+                          channelId: selectedProgram.channelId,
+                          channelName: targetChan?.title || 'Chaîne TV',
+                          channelLogo: targetChan?.logo,
+                          programTitle: selectedProgram.title,
+                          category: selectedProgram.category,
+                          startTime: selectedProgram.start.getTime(),
+                          endTime: selectedProgram.end.getTime(),
+                          leadMinutes: 5
+                        });
                       }
                     }}
-                    className="px-5 py-2.5 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-red-950/50 transition"
+                    className={`h-11 sm:h-10 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition ${
+                      isSet
+                        ? 'bg-emerald-950/80 border border-emerald-500/40 text-emerald-300'
+                        : 'bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-white'
+                    }`}
                   >
-                    <Play className="w-4 h-4 fill-current" />
-                    <span>Regarder la chaîne en direct</span>
+                    {isSet ? (
+                      <>
+                        <Check className="w-4 h-4 text-emerald-400" />
+                        <span>Rappel actif (5 min avant)</span>
+                      </>
+                    ) : (
+                      <>
+                        <Bell className="w-4 h-4 text-[#E50914]" />
+                        <span>M'alerter 5 min avant</span>
+                      </>
+                    )}
                   </button>
                 );
               })()}
+
+              <div className="flex items-center gap-2 sm:ml-auto">
+                <button
+                  onClick={() => setSelectedProgram(null)}
+                  className="flex-1 sm:flex-initial h-11 sm:h-10 px-4 rounded-xl glass hover:bg-white/10 text-white/70 hover:text-white text-xs font-medium transition"
+                >
+                  Fermer
+                </button>
+                {(() => {
+                  const targetChan = channels.find((c) => c.id === selectedProgram.channelId);
+                  return (
+                    <button
+                      onClick={() => {
+                        if (targetChan) {
+                          onSelectChannel(targetChan);
+                          setSelectedProgram(null);
+                        }
+                      }}
+                      className="flex-1 sm:flex-initial h-11 sm:h-10 px-5 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-red-950/50 transition"
+                    >
+                      <Play className="w-4 h-4 fill-current" />
+                      <span>Regarder</span>
+                    </button>
+                  );
+                })()}
+              </div>
             </div>
           </div>
         </div>
       )}
+
+      {/* Program Reminders List Modal */}
+      <EPGRemindersListModal
+        isOpen={showRemindersListModal}
+        onClose={() => setShowRemindersListModal(false)}
+        onSelectChannel={(chId) => {
+          const ch = channels.find((c) => c.id === chId);
+          if (ch) onSelectChannel(ch);
+        }}
+      />
       {/* XMLTV Import Modal */}
       {showXmltvModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">

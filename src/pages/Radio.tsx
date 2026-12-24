@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   Search,
   Plus,
@@ -15,13 +16,19 @@ import {
   SkipForward,
   ChevronDown,
   ChevronUp,
-  Headphones
+  Headphones,
+  AlarmClock,
+  QrCode
 } from 'lucide-react';
 import { useAppStore, type MediaItem } from '../store/useAppStore';
 import { useAudioStore } from '../store/useAudioStore';
+import { useRadioAlarmStore } from '../store/useRadioAlarmStore';
+import { useRadioMetadata } from '../hooks/useRadioMetadata';
 import { AddSourceModal } from '../components/common/AddSourceModal';
 import { VPNBadge } from '../components/common/VPNBadge';
 import { RadioVisualizerModal } from '../components/radio/RadioVisualizerModal';
+import { RadioAlarmModal } from '../components/radio/RadioAlarmModal';
+import { ShareQRModal } from '../components/common/ShareQRModal';
 import { SpatialAudioPlayer } from '../components/player/SpatialAudioPlayer';
 import { StationIcon } from '../components/radio/StationIcon';
 import { SleepTimerControl } from '../components/common/SleepTimerControl';
@@ -40,14 +47,33 @@ export function RadioPage() {
     toggleMute
   } = useAudioStore();
 
+  const location = useLocation();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isVisualizerOpen, setIsVisualizerOpen] = useState(false);
   const [isSpatialPlayerOpen, setIsSpatialPlayerOpen] = useState(false);
+  const [isAlarmModalOpen, setIsAlarmModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [artworkFailedUrl, setArtworkFailedUrl] = useState<string | null>(null);
   const [showEmbeddedDeck, setShowEmbeddedDeck] = useState(false);
+  const handledStationParamRef = useRef<string | null>(null);
+  const activeAlarmsCount = useRadioAlarmStore((s) => s.alarms.filter((a) => a.enabled).length);
 
   const stations = useMemo(() => sources.filter((s) => s.type === 'radio'), [sources]);
+
+  // Support deep-link ?station=<id> from QR code or shared links
+  useEffect(() => {
+    const stationId = new URLSearchParams(location.search).get('station');
+    if (!stationId || handledStationParamRef.current === stationId) return;
+    const match = stations.find((s) => s.id === stationId);
+    if (match) {
+      handledStationParamRef.current = stationId;
+      if (currentTrack?.id !== match.id) {
+        playTrack(match);
+      }
+    }
+  }, [location.search, stations, currentTrack?.id, playTrack]);
 
   // Prioritized category list derived from stations
   const categories = useMemo(() => {
@@ -116,6 +142,11 @@ export function RadioPage() {
 
   const isHeroPlaying = Boolean(heroStation && currentTrack?.id === heroStation.id && isPlaying);
   const isHeroFavorite = Boolean(heroStation && favorites.includes(heroStation.id));
+  const liveMeta = useRadioMetadata(heroStation?.url, isHeroPlaying);
+  const heroArtworkUrl =
+    liveMeta?.artworkUrl && liveMeta.artworkUrl !== artworkFailedUrl
+      ? liveMeta.artworkUrl
+      : null;
 
   const handleStationClick = (station: MediaItem) => {
     if (currentTrack?.id === station.id) {
@@ -211,6 +242,22 @@ export function RadioPage() {
             <span>Visualiseur</span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => setIsAlarmModalOpen(true)}
+            className={`h-11 min-h-[44px] px-3.5 rounded-xl active:scale-95 text-xs font-medium flex items-center justify-center gap-2 transition-all border whitespace-nowrap shrink-0 touch-manipulation ${
+              activeAlarmsCount > 0
+                ? 'bg-amber-500/15 border-amber-400/40 text-amber-200 hover:bg-amber-500/25'
+                : 'bg-[#0e0e13] hover:bg-[#17171f] text-zinc-100 border-white/[0.08]'
+            }`}
+            title="Programmer un réveil radio automatique"
+          >
+            <AlarmClock className={`w-4 h-4 shrink-0 ${activeAlarmsCount > 0 ? 'text-amber-400' : 'text-zinc-300'}`} />
+            <span>
+              Réveil{activeAlarmsCount > 0 ? ` (${activeAlarmsCount})` : ''}
+            </span>
+          </button>
+
           <div className="hidden sm:flex items-center gap-2">
             <SleepTimerControl />
             <VPNBadge compact />
@@ -232,11 +279,23 @@ export function RadioPage() {
         <section className="rounded-2xl bg-[#0c0c10] border border-white/[0.08] p-4 sm:p-5 md:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
           {/* Station Identity */}
           <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
-            <StationIcon
-              station={heroStation}
-              size="xl"
-              isPlaying={isHeroPlaying}
-            />
+            {heroArtworkUrl ? (
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-white/15 bg-black shrink-0 shadow-lg">
+                <img
+                  src={heroArtworkUrl}
+                  alt={liveMeta?.rawTitle || heroStation.title}
+                  referrerPolicy="no-referrer"
+                  onError={() => setArtworkFailedUrl(heroArtworkUrl)}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ) : (
+              <StationIcon
+                station={heroStation}
+                size="xl"
+                isPlaying={isHeroPlaying}
+              />
+            )}
 
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center gap-2 text-xs text-zinc-400">
@@ -255,6 +314,12 @@ export function RadioPage() {
                     <span className="tabular-nums shrink-0">{heroStation.country.toUpperCase()}</span>
                   </>
                 )}
+                {liveMeta?.bitrate && isHeroPlaying && (
+                  <>
+                    <span aria-hidden="true" className="text-zinc-600 hidden sm:inline">·</span>
+                    <span className="text-zinc-400 hidden sm:inline tabular-nums shrink-0">{liveMeta.bitrate} kbps</span>
+                  </>
+                )}
                 {isSpatialEnabled && (
                   <>
                     <span aria-hidden="true" className="text-zinc-600 hidden sm:inline">·</span>
@@ -267,8 +332,12 @@ export function RadioPage() {
                 {heroStation.title}
               </h2>
 
-              <p className="text-xs sm:text-sm text-zinc-400 line-clamp-2 sm:line-clamp-1 max-w-2xl">
-                {heroStation.description || heroStation.language || 'Diffusion radio en direct continu'}
+              <p className="text-xs sm:text-sm text-zinc-300 line-clamp-2 sm:line-clamp-1 max-w-2xl">
+                {isHeroPlaying && liveMeta?.rawTitle
+                  ? liveMeta.artist
+                    ? `${liveMeta.track} · ${liveMeta.artist}`
+                    : liveMeta.rawTitle
+                  : heroStation.description || heroStation.language || 'Diffusion radio en direct continu'}
               </p>
             </div>
           </div>
@@ -360,6 +429,16 @@ export function RadioPage() {
                 aria-label={isHeroFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
               >
                 <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isHeroFavorite ? 'fill-current' : ''}`} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsShareModalOpen(true)}
+                className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-[#131318] hover:bg-[#1b1b22] active:scale-95 border border-white/[0.08] text-zinc-300 hover:text-white flex items-center justify-center transition-all touch-manipulation shrink-0"
+                title="Partager cette station par QR Code ou lien direct"
+                aria-label="Partager cette station"
+              >
+                <QrCode className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
 
               <button
@@ -609,8 +688,9 @@ export function RadioPage() {
                 {currentTrack.title}
               </p>
               <p className="text-[11px] text-[#E50914] font-medium truncate">
-                {isPlaying ? 'En direct' : 'En pause'}
-                {isSpatialEnabled ? ' · Studio 3D' : ''}
+                {isPlaying && liveMeta?.rawTitle
+                  ? liveMeta.rawTitle
+                  : `${isPlaying ? 'En direct' : 'En pause'}${isSpatialEnabled ? ' · Studio 3D' : ''}`}
               </p>
             </div>
           </button>
@@ -667,6 +747,20 @@ export function RadioPage() {
       <SpatialAudioPlayer
         isOpen={isSpatialPlayerOpen}
         onClose={() => setIsSpatialPlayerOpen(false)}
+      />
+
+      {/* Scheduled Radio Alarm Clock Modal */}
+      <RadioAlarmModal
+        isOpen={isAlarmModalOpen}
+        onClose={() => setIsAlarmModalOpen(false)}
+        defaultStationId={heroStation?.id}
+      />
+
+      {/* Quick QR Code / Direct Link Share Modal */}
+      <ShareQRModal
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        item={heroStation}
       />
     </div>
   );

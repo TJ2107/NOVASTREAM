@@ -1562,6 +1562,13 @@ interface AppState {
   unlockParentalSession: (minutes?: number) => void;
   lockParentalSession: () => void;
 
+  // Data Saver & Low Bandwidth Mode (Mobile data optimization)
+  lowDataMode: boolean;
+  dataSaverAudioOnly: boolean;
+  setLowDataMode: (val: boolean) => void;
+  setDataSaverAudioOnly: (val: boolean) => void;
+  toggleLowDataMode: () => void;
+
   // Cloud Sync metadata & actions
   cloudUpdatedAt: number;
   lastCloudSyncedAt: number | null;
@@ -1693,6 +1700,13 @@ export const useAppStore = create<AppState>()(
         parentalUnlockedUntil: Date.now() + minutes * 60 * 1000
       }),
       lockParentalSession: () => set({ parentalUnlockedUntil: 0 }),
+
+      // Data Saver & Low Bandwidth Mode
+      lowDataMode: false,
+      dataSaverAudioOnly: false,
+      setLowDataMode: (val: boolean) => set({ lowDataMode: val }),
+      setDataSaverAudioOnly: (val: boolean) => set({ dataSaverAudioOnly: val }),
+      toggleLowDataMode: () => set((s) => ({ lowDataMode: !s.lowDataMode })),
 
       // Cloud Sync metadata & actions
       cloudUpdatedAt: 0,
@@ -1878,6 +1892,8 @@ export const useAppStore = create<AppState>()(
         subscriptionExpiresAt: state.subscriptionExpiresAt,
         proxyConfig: state.proxyConfig,
         parentalControl: state.parentalControl,
+        lowDataMode: state.lowDataMode,
+        dataSaverAudioOnly: state.dataSaverAudioOnly,
         cloudUpdatedAt: state.cloudUpdatedAt
       }),
       merge: (persistedState: any, currentState: AppState) => {

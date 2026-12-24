@@ -14,7 +14,8 @@ import {
   Grid2X2,
   ShieldAlert,
   MessageSquarePlus,
-  Share2
+  Share2,
+  Search
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -146,6 +147,27 @@ export function Sidebar({
             </button>
           </div>
         )}
+
+        {/* Universal Spotlight Quick Search Trigger */}
+        <div className="px-2.5 pt-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('novastream:open-spotlight'))}
+            className={`w-full h-10 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-400 hover:text-white flex items-center transition-colors ${
+              isCollapsed ? 'justify-center px-0' : 'justify-between px-3'
+            }`}
+            title="Recherche rapide (Ctrl+K)"
+            aria-label="Recherche rapide"
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Search className="w-4 h-4 shrink-0" />
+              {!isCollapsed && <span className="text-xs font-medium truncate">Rechercher...</span>}
+            </span>
+            {!isCollapsed && (
+              <span className="text-[10px] font-mono text-zinc-500 shrink-0">Ctrl K</span>
+            )}
+          </button>
+        </div>
 
         {/* Grouped Navigation */}
         <nav className="flex-1 py-4 px-2.5 space-y-5 overflow-y-auto scrollbar-none" aria-label="Navigation principale">

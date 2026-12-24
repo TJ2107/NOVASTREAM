@@ -27,7 +27,12 @@ import {
   Tv,
   X,
   Home,
-  ArrowLeft
+  ArrowLeft,
+  Gauge,
+  Headphones,
+  Circle,
+  Square,
+  Film
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useSleepTimerStore } from '../../store/useSleepTimerStore';
@@ -36,6 +41,7 @@ import { DuoPairingModal } from '../duo/DuoPairingModal';
 import { CastModal } from '../common/CastModal';
 import { useCast } from '../../hooks/useCast';
 import { secureUrl, testHttpsAlternative, proxyIframeUrl } from '../../services/secureStream';
+import { saveDVRRecording } from '../../services/dvrService';
 import { db } from '../../lib/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
@@ -252,8 +258,192 @@ export function VideoPlayer({
 
   const { isCasting, activeDeviceName, stopCasting } = useCast(videoRef.current);
 
-  const { volume, setVolume, loadDemoSources, vpnEnabled, vpnServer, toggleVPN, setIsInterfaceVisible } = useAppStore();
+  const {
+    volume,
+    setVolume,
+    loadDemoSources,
+    vpnEnabled,
+    vpnServer,
+    toggleVPN,
+    setIsInterfaceVisible,
+    lowDataMode,
+    dataSaverAudioOnly,
+    toggleLowDataMode,
+    setDataSaverAudioOnly
+  } = useAppStore();
   const fadeVolumeMultiplier = useSleepTimerStore((s) => s.fadeVolumeMultiplier);
+
+  // DVR Local Recording state (saves WebM/MP4 clips directly in IndexedDB)
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const [dvrToast, setDvrToast] = useState<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recordStartedAtRef = useRef<number>(0);
+
+  const showDvrToast = useCallback((msg: string) => {
+    setDvrToast(msg);
+    setTimeout(() => {
+      setDvrToast((prev) => (prev === msg ? null : prev));
+    }, 4500);
+  }, []);
+
+  const stopRecording = useCallback(() => {
+    if (recordTimerRef.current) {
+      clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
+      try {
+        recorder.stop();
+      } catch {}
+    }
+    setIsRecording(false);
+  }, []);
+
+  const startRecording = useCallback(() => {
+    const video = videoRef.current as (HTMLVideoElement & {
+      captureStream?: () => MediaStream;
+      mozCaptureStream?: () => MediaStream;
+    }) | null;
+
+    if (!video || video.readyState < 2) {
+      showDvrToast('Attendez que la vidéo démarre avant d’enregistrer.');
+      return;
+    }
+
+    const captureFn = video.captureStream || video.mozCaptureStream;
+    if (!captureFn) {
+      showDvrToast('Enregistrement DVR non pris en charge par ce navigateur.');
+      return;
+    }
+
+    try {
+      const stream = captureFn.call(video);
+      if (!stream || stream.getTracks().length === 0) {
+        showDvrToast('Impossible de capturer ce flux (source vide).');
+        return;
+      }
+
+      const preferredTypes = [
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9,opus',
+        'video/webm',
+        'video/mp4'
+      ];
+      const supportedType = preferredTypes.find((t) =>
+        typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported?.(t)
+      );
+
+      const recorder = supportedType
+        ? new MediaRecorder(stream, { mimeType: supportedType })
+        : new MediaRecorder(stream);
+
+      recordedChunksRef.current = [];
+      recordStartedAtRef.current = Date.now();
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          recordedChunksRef.current.push(ev.data);
+        }
+      };
+
+      recorder.onstop = async () => {
+        const chunks = recordedChunksRef.current;
+        recordedChunksRef.current = [];
+        const durationSec = Math.max(1, Math.round((Date.now() - recordStartedAtRef.current) / 1000));
+        if (chunks.length === 0) {
+          showDvrToast('Aucune donnée vidéo enregistrée (flux protégé par CORS).');
+          return;
+        }
+        const mime = recorder.mimeType || supportedType || 'video/webm';
+        const blob = new Blob(chunks, { type: mime });
+        try {
+          await saveDVRRecording(
+            {
+              id: `dvr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              channelId: src,
+              channelTitle: title || 'Chaîne TV',
+              channelLogo: poster,
+              programTitle: `Extrait ${title || 'Direct'}`,
+              createdAt: Date.now(),
+              durationSeconds: durationSec,
+              sizeBytes: blob.size,
+              mimeType: mime
+            },
+            blob
+          );
+          showDvrToast(`Extrait sauvegardé (${durationSec}s) dans Replays DVR.`);
+        } catch {
+          showDvrToast('Erreur lors de la sauvegarde locale de l’enregistrement.');
+        }
+      };
+
+      recorder.start(1000);
+      mediaRecorderRef.current = recorder;
+      setRecordSeconds(0);
+      setIsRecording(true);
+      recordTimerRef.current = setInterval(() => {
+        setRecordSeconds((s) => s + 1);
+      }, 1000);
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (err?.name === 'SecurityError' || /tainted|cross-origin|CORS/i.test(msg)) {
+        showDvrToast('Capture bloquée par le serveur distant (CORS). Utilisez le Proxy Worker.');
+      } else {
+        showDvrToast('Impossible de démarrer l’enregistrement local sur ce flux.');
+      }
+      setIsRecording(false);
+    }
+  }, [src, title, showDvrToast]);
+
+  const toggleRecording = useCallback(() => {
+    if (isRecording) {
+      stopRecording();
+    } else {
+      startRecording();
+    }
+  }, [isRecording, startRecording, stopRecording]);
+
+  useEffect(() => {
+    return () => {
+      if (recordTimerRef.current) clearInterval(recordTimerRef.current);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {}
+      }
+    };
+  }, [src]);
+
+  // Apply Mobile Data Saver resolution cap (360p/480p or lowest available level)
+  const applyDataSaverLevel = useCallback(
+    (hlsInstance: Hls | null, levels: { height: number; index: number }[]) => {
+      if (!hlsInstance || levels.length === 0) return;
+      if (lowDataMode || dataSaverAudioOnly) {
+        const sorted = [...levels].sort((a, b) => (a.height || 9999) - (b.height || 9999));
+        const target = dataSaverAudioOnly
+          ? sorted[0]
+          : sorted.find((l) => l.height >= 360 && l.height <= 480) || sorted[0];
+        if (target) {
+          hlsInstance.currentLevel = target.index;
+          hlsInstance.autoLevelCapping = target.index;
+          setCurrentQuality(target.index);
+        }
+      } else {
+        hlsInstance.autoLevelCapping = -1;
+        hlsInstance.currentLevel = -1;
+        setCurrentQuality(-1);
+      }
+    },
+    [lowDataMode, dataSaverAudioOnly]
+  );
+
+  useEffect(() => {
+    applyDataSaverLevel(hlsRef.current, qualities);
+  }, [lowDataMode, dataSaverAudioOnly, qualities, applyDataSaverLevel]);
 
   useEffect(() => {
     return () => setIsInterfaceVisible(true);
@@ -409,6 +599,18 @@ export function VideoPlayer({
           name: lvl.height ? `${lvl.height}p` : `Niveau ${index + 1}`
         }));
         setQualities(levels);
+
+        if (useAppStore.getState().lowDataMode || useAppStore.getState().dataSaverAudioOnly) {
+          const sorted = [...levels].sort((a, b) => (a.height || 9999) - (b.height || 9999));
+          const target = useAppStore.getState().dataSaverAudioOnly
+            ? sorted[0]
+            : sorted.find((l) => l.height >= 360 && l.height <= 480) || sorted[0];
+          if (target) {
+            hls.currentLevel = target.index;
+            hls.autoLevelCapping = target.index;
+            setCurrentQuality(target.index);
+          }
+        }
 
         const t0 = initialTimeRef.current;
         if (t0 > 0 && Number.isFinite(t0)) {
@@ -909,6 +1111,41 @@ export function VideoPlayer({
         playsInline
       />
 
+      {/* Audio-Only Data Saver Overlay */}
+      {dataSaverAudioOnly && (
+        <div className="absolute inset-0 z-10 bg-[#08080c] flex flex-col items-center justify-center p-6 text-center space-y-4">
+          <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400">
+            <Headphones className="w-8 h-8" />
+          </div>
+          <div className="space-y-1 max-w-sm">
+            <h3 className="text-base sm:text-lg font-bold text-white truncate">
+              {title || 'Mode Audio seul'}
+            </h3>
+            <p className="text-xs text-zinc-400">
+              Mode économie de données mobile actif · Vidéo masquée pour préserver votre forfait data.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDataSaverAudioOnly(false);
+            }}
+            className="h-10 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition-colors"
+          >
+            Réafficher la vidéo
+          </button>
+        </div>
+      )}
+
+      {/* DVR Recording Status Toast */}
+      {dvrToast && (
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-xl bg-[#0c0c14]/95 border border-white/15 text-xs text-white shadow-2xl backdrop-blur-md flex items-center gap-2 max-w-[90%]">
+          <Film className="w-4 h-4 text-amber-400 shrink-0" />
+          <span className="truncate">{dvrToast}</span>
+        </div>
+      )}
+
       {/* Subtitles Overlay */}
       {subtitleText && (
         <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 max-w-xl px-4 py-2 rounded-xl bg-black/80 backdrop-blur-md border border-white/20 text-white text-sm md:text-base font-semibold text-center shadow-2xl animate-fade-in pointer-events-none">
@@ -917,7 +1154,7 @@ export function VideoPlayer({
       )}
 
       {/* Buffering loader */}
-      {isBuffering && !errorMessage && (
+      {isBuffering && !errorMessage && !dataSaverAudioOnly && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="w-16 h-16 rounded-full border-4 border-red-500/20 border-t-[#E50914] animate-spin" />
         </div>
@@ -1083,12 +1320,12 @@ export function VideoPlayer({
 
       {/* Overlay UI Controls */}
       <div
-        className={`absolute inset-0 bg-gradient-to-t from-black/95 via-transparent to-black/80 flex flex-col justify-between p-4 md:p-6 transition-opacity duration-300 ${
+        className={`absolute inset-0 bg-gradient-to-t from-black/95 via-transparent to-black/80 flex flex-col justify-between p-2.5 sm:p-4 md:p-6 transition-opacity duration-300 ${
           showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
         {/* Top Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-white">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 text-white min-w-0">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 pr-2">
             {onReturnHome && (
               <button
@@ -1119,9 +1356,9 @@ export function VideoPlayer({
               </button>
             )}
             <div className="w-2.5 h-2.5 rounded-full bg-[#E50914] animate-pulse shrink-0" />
-            <h2 className="font-bold text-sm md:text-base truncate drop-shadow text-white">{title || 'NOVASTREAM Player'}</h2>
+            <h2 className="font-bold text-xs sm:text-sm md:text-base truncate drop-shadow text-white">{title || 'NOVASTREAM Player'}</h2>
           </div>
-          <div className="flex items-center gap-2 text-xs font-mono text-white/70">
+          <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-mono text-white/70 overflow-x-auto scrollbar-none max-w-full pb-0.5 sm:pb-0 [&>*]:shrink-0">
             {/* 1-Tap VPN Shield */}
             <button
               onClick={(e) => {
@@ -1285,9 +1522,9 @@ export function VideoPlayer({
           )}
 
           {/* Controls row */}
-          <div className="flex items-center justify-between gap-2 text-white">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2 text-white min-w-0">
             {/* Left controls */}
-            <div className="flex items-center gap-2 md:gap-3">
+            <div className="flex items-center gap-1 sm:gap-2 md:gap-3 shrink-0">
               <button
                 onClick={togglePlay}
                 className="p-2 rounded-lg hover:bg-white/10 transition tv-focusable"
@@ -1298,7 +1535,7 @@ export function VideoPlayer({
 
               <button
                 onClick={() => skip(-10)}
-                className="p-2 rounded-lg hover:bg-white/10 transition tv-focusable"
+                className="hidden sm:inline-flex p-2 rounded-lg hover:bg-white/10 transition tv-focusable"
                 title="Reculer de 10s (←)"
               >
                 <Rewind className="w-4 h-4" />
@@ -1306,7 +1543,7 @@ export function VideoPlayer({
 
               <button
                 onClick={() => skip(10)}
-                className="p-2 rounded-lg hover:bg-white/10 transition tv-focusable"
+                className="hidden sm:inline-flex p-2 rounded-lg hover:bg-white/10 transition tv-focusable"
                 title="Avancer de 10s (→)"
               >
                 <FastForward className="w-4 h-4" />
@@ -1349,10 +1586,82 @@ export function VideoPlayer({
               </div>
             </div>
 
-            {/* Right controls */}
-            <div className="flex items-center gap-1.5 md:gap-2">
+            {/* Right controls (compact on narrow phones so popovers stay unclipped) */}
+            <div className="flex items-center gap-0.5 sm:gap-1.5 md:gap-2 shrink-0">
+              {/* DVR Live Clip Recording Button */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleRecording();
+                }}
+                className={`px-2.5 h-9 rounded-lg transition tv-focusable flex items-center gap-1.5 text-[11px] font-mono font-bold ${
+                  isRecording
+                    ? 'bg-[#E50914] text-white border border-red-300/60'
+                    : 'hover:bg-white/10 text-white/80 hover:text-white border border-transparent'
+                }`}
+                title={
+                  isRecording
+                    ? 'Arrêter et sauvegarder l’extrait dans Replays DVR'
+                    : 'Enregistrer un extrait en local (Replay DVR hors ligne)'
+                }
+              >
+                {isRecording ? (
+                  <>
+                    <Square className="w-3.5 h-3.5 fill-current" />
+                    <span className="tabular-nums">{formatTime(recordSeconds)}</span>
+                  </>
+                ) : (
+                  <>
+                    <Circle className="w-3.5 h-3.5 text-[#E50914] fill-[#E50914]" />
+                    <span className="hidden sm:inline">REC</span>
+                  </>
+                )}
+              </button>
+
+              {/* Mobile Data Saver / Audio-Only quick controls */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleLowDataMode();
+                }}
+                className={`p-2 rounded-lg transition tv-focusable flex items-center gap-1 ${
+                  lowDataMode
+                    ? 'text-emerald-400 bg-emerald-500/15 border border-emerald-400/40'
+                    : 'hover:bg-white/10 text-white/80 hover:text-white'
+                }`}
+                title={
+                  lowDataMode
+                    ? 'Économie de données active (360p/480p)'
+                    : 'Activer l’économie de données mobile (360p/480p)'
+                }
+              >
+                <Gauge className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDataSaverAudioOnly(!dataSaverAudioOnly);
+                }}
+                className={`p-2 rounded-lg transition tv-focusable flex items-center gap-1 ${
+                  dataSaverAudioOnly
+                    ? 'text-emerald-400 bg-emerald-500/15 border border-emerald-400/40'
+                    : 'hover:bg-white/10 text-white/80 hover:text-white'
+                }`}
+                title={
+                  dataSaverAudioOnly
+                    ? 'Reprendre l’affichage vidéo'
+                    : 'Basculer la TV en mode Audio seul (économie maximale)'
+                }
+              >
+                <Headphones className="w-4 h-4" />
+              </button>
+
               {/* Subtitles / Translation Menu button */}
-              <div className="relative">
+              <div className="relative hidden sm:block">
                 <button
                   onClick={() => setShowSubtitles(!showSubtitles)}
                   className={`p-2 rounded-lg transition tv-focusable flex items-center gap-1 ${
@@ -1522,7 +1831,7 @@ export function VideoPlayer({
               {/* Duo Screen Cast */}
               <button
                 onClick={() => setIsDuoModalOpen(true)}
-                className="p-2 rounded-lg hover:bg-white/10 transition tv-focusable text-cyan-400 hover:text-cyan-300"
+                className="hidden sm:inline-flex p-2 rounded-lg hover:bg-white/10 transition tv-focusable text-cyan-400 hover:text-cyan-300"
                 title="Duo : Envoyer sur la télé"
               >
                 <Smartphone className="w-4 h-4" />
@@ -1531,7 +1840,7 @@ export function VideoPlayer({
               {/* Picture in Picture */}
               <button
                 onClick={togglePiP}
-                className="p-2 rounded-lg hover:bg-white/10 transition tv-focusable"
+                className="hidden sm:inline-flex p-2 rounded-lg hover:bg-white/10 transition tv-focusable"
                 title="Picture-in-Picture (P)"
               >
                 <PictureInPicture2 className="w-4 h-4" />

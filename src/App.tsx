@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Routes, Route, useLocation, Link } from 'react-router-dom';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert, Search } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
 import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
@@ -27,6 +27,11 @@ import { InterstitialAdModal } from './components/common/InterstitialAdModal';
 import { AdminAnnouncementBanner } from './components/common/AdminAnnouncementBanner';
 import { UpdateNotificationModal } from './components/common/UpdateNotificationModal';
 import { TVEditionShell } from './components/tv/TVEditionShell';
+import { useEPGReminderStore } from './store/useEPGReminderStore';
+import { EPGReminderToast } from './components/tv/EPGReminderModal';
+import { useRadioAlarmStore } from './store/useRadioAlarmStore';
+import { RadioAlarmToast } from './components/radio/RadioAlarmModal';
+import { SpotlightSearchModal } from './components/common/SpotlightSearchModal';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 
 const Home = lazyWithRetry(() => import('./pages/Home'));
@@ -54,6 +59,41 @@ export default function App() {
   const { user, isAdmin, loading, initAuth } = useAuthStore();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
+  const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
+
+  // Global Spotlight search shortcut (Cmd/Ctrl+K or /) and custom open event
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSpotlightOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName;
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        e.preventDefault();
+        setIsSpotlightOpen(true);
+      }
+    };
+
+    const handleOpenEvent = () => setIsSpotlightOpen(true);
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('novastream:open-spotlight', handleOpenEvent);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('novastream:open-spotlight', handleOpenEvent);
+    };
+  }, []);
 
   const handleSplashComplete = useCallback(() => {
     setSplashDone(true);
@@ -134,6 +174,55 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
+  // Periodic EPG Program Reminder verification (every 15 seconds)
+  useEffect(() => {
+    const check = () => useEPGReminderStore.getState().checkAndTriggerReminders();
+    check();
+    const interval = setInterval(check, 15000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Periodic Radio Alarm Clock verification (every 15 seconds) with progressive volume fade-in
+  useEffect(() => {
+    let fadeTimer: ReturnType<typeof setInterval> | null = null;
+    const check = () => {
+      const sources = useAppStore.getState().sources;
+      useRadioAlarmStore.getState().checkAndTriggerAlarms(sources, (station, fadeInSeconds) => {
+        const audioState = useAudioStore.getState();
+        const targetVol = audioState.volume > 0.05 ? audioState.volume : 0.8;
+        if (fadeTimer) clearInterval(fadeTimer);
+
+        if (fadeInSeconds > 0) {
+          audioState.setVolume(0.05);
+          if (audioState.isMuted) audioState.toggleMute();
+          audioState.playTrack(station);
+
+          const steps = 20;
+          const stepMs = (fadeInSeconds * 1000) / steps;
+          let step = 0;
+          fadeTimer = setInterval(() => {
+            step += 1;
+            const nextVol = Math.min(targetVol, 0.05 + ((targetVol - 0.05) * step) / steps);
+            useAudioStore.getState().setVolume(Number(nextVol.toFixed(2)));
+            if (step >= steps && fadeTimer) {
+              clearInterval(fadeTimer);
+              fadeTimer = null;
+            }
+          }, stepMs);
+        } else {
+          if (audioState.isMuted) audioState.toggleMute();
+          audioState.playTrack(station);
+        }
+      });
+    };
+    check();
+    const interval = setInterval(check, 15000);
+    return () => {
+      clearInterval(interval);
+      if (fadeTimer) clearInterval(fadeTimer);
+    };
+  }, []);
+
   // 1. Single Unified Splash Screen: Stays visible smoothly until splash animation is done AND session is initialized
   if (!splashDone || loading) {
     return <SplashScreen onComplete={handleSplashComplete} isInitializing={loading} />;
@@ -201,6 +290,15 @@ export default function App() {
                   <NovaLogo size="xs" showText={true} />
                 </Link>
                 <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsSpotlightOpen(true)}
+                    className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-200 flex items-center justify-center transition-colors shrink-0"
+                    title="Recherche rapide"
+                    aria-label="Recherche rapide"
+                  >
+                    <Search className="w-4 h-4" />
+                  </button>
                   <DuoBadge />
                   <CastBadge />
                   <VPNBadge compact={true} />
@@ -264,6 +362,18 @@ export default function App() {
 
       {/* New Update Notification Alert Modal */}
       <UpdateNotificationModal />
+
+      {/* Global In-App EPG Program Reminder Alert Toast */}
+      <EPGReminderToast />
+
+      {/* Global Scheduled Radio Alarm Wake-Up Toast */}
+      <RadioAlarmToast />
+
+      {/* Global Spotlight Universal Search Modal */}
+      <SpotlightSearchModal
+        isOpen={isSpotlightOpen}
+        onClose={() => setIsSpotlightOpen(false)}
+      />
     </div>
   );
 }
