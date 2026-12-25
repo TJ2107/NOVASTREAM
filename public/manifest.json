@@ -3,12 +3,15 @@
   "name": "NOVASTREAM - Hub Multimédia",
   "short_name": "NOVASTREAM",
   "description": "Hub multimédia cosmique & universel pour TV en direct, films VOD, séries et radios",
-  "start_url": "/",
+  "lang": "fr",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
   "background_color": "#000000",
   "theme_color": "#000000",
   "orientation": "any",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/favicon-32x32.png",
@@ -41,13 +44,34 @@
       "purpose": "maskable"
     }
   ],
-  "categories": ["multimedia", "entertainment", "video", "music"],
+  "categories": ["entertainment", "multimedia", "video", "music"],
   "shortcuts": [
     {
-      "name": "Version Télé (Smart TV)",
-      "short_name": "Version Télé",
+      "name": "Version Télé (Box Android)",
+      "short_name": "Mode Télé",
       "description": "Lancer NOVASTREAM en interface télécommande grand écran",
-      "url": "/?tv=1",
+      "url": "/?tv=1&source=pwa",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "TV en direct",
+      "short_name": "Direct TV",
+      "description": "Accéder immédiatement aux chaînes de télévision en direct",
+      "url": "/tv?source=pwa",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Guide EPG",
+      "short_name": "Guide TV",
+      "description": "Consulter le guide des programmes TV",
+      "url": "/tv?view=epg&source=pwa",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Radios en direct",
+      "short_name": "Radios",
+      "description": "Écouter les stations radio en direct",
+      "url": "/radio?source=pwa",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]

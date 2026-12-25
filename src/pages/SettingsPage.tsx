@@ -53,6 +53,7 @@ import { VPNBadge } from '../components/common/VPNBadge';
 import { DnsHelpModal } from '../components/common/DnsHelpModal';
 import { SleepTimerControl, formatSleepCountdown } from '../components/common/SleepTimerControl';
 import { ParentalPinModal } from '../components/common/ParentalPinModal';
+import { PWAInstallButton } from '../components/common/PWAInstallButton';
 import {
   CURRENT_APP_VERSION,
   getInstalledVersion,
@@ -1798,14 +1799,17 @@ export function SettingsPage() {
 
       {/* Section 3: Compatibilité Multiplateforme */}
       <div className="glass-strong rounded-3xl p-6 border border-white/10 space-y-6">
-        <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-          <div className="w-10 h-10 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center font-bold">
-            <Globe className="w-5 h-5" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center font-bold shrink-0">
+              <Globe className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-white">Compatibilité Multiplateforme & Installation</h2>
+              <p className="text-xs text-white/50">Guide d'installation et d'optimisation (iOS, Android, Box Android TV, PC/Mac, TV Connectées)</p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-lg font-bold text-white">Compatibilité Multiplateforme & Installation</h2>
-            <p className="text-xs text-white/50">Guide d'installation et d'optimisation (iOS, Android, Android TV, PC/Mac, TV Connectées)</p>
-          </div>
+          <PWAInstallButton variant="card" />
         </div>
 
         {/* Compatibility Tabs */}
@@ -1940,6 +1944,16 @@ export function SettingsPage() {
                   <span className="font-mono font-bold text-white block">I / M / Retour</span>
                   <span className="text-white/50">Infos EPG, Mosaïque, Retour</span>
                 </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <h4 className="font-bold text-xs text-white">Installer sur une Box Android depuis le navigateur</h4>
+                  <p className="text-[11px] text-white/60 leading-relaxed">
+                    Ouvrez NOVASTREAM dans <strong>Chrome</strong>, <strong>TV Bro</strong> ou <strong>Puffin TV</strong> sur votre box, puis cliquez sur le bouton d'installation ou scannez le QR code pour ajouter l'application à l'écran d'accueil.
+                  </p>
+                </div>
+                <PWAInstallButton variant="card" className="shrink-0" />
               </div>
             </div>
           )}

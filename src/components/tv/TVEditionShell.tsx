@@ -22,6 +22,8 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useSleepTimerStore } from '../../store/useSleepTimerStore';
 import { formatSleepCountdown } from '../common/SleepTimerControl';
 import { NovaLogo } from '../common/NovaLogo';
+import { PWAInstallButton } from '../common/PWAInstallButton';
+import { AndroidBoxInstallBanner } from '../common/AndroidBoxInstallBanner';
 
 interface TVEditionShellProps {
   children: React.ReactNode;
@@ -248,6 +250,8 @@ export function TVEditionShell({ children }: TVEditionShellProps) {
               />
             )}
 
+            <PWAInstallButton variant="compact" />
+
             <span className="font-mono text-sm sm:text-lg font-semibold text-white tabular-nums">
               {clock}
             </span>
@@ -261,6 +265,8 @@ export function TVEditionShell({ children }: TVEditionShellProps) {
             </button>
           </div>
         </header>
+
+        <AndroidBoxInstallBanner />
 
         <main className="flex-1 min-w-0 pb-16 md:pb-0">{children}</main>
 

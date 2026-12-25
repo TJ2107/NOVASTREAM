@@ -32,6 +32,9 @@ import { EPGReminderToast } from './components/tv/EPGReminderModal';
 import { useRadioAlarmStore } from './store/useRadioAlarmStore';
 import { RadioAlarmToast } from './components/radio/RadioAlarmModal';
 import { SpotlightSearchModal } from './components/common/SpotlightSearchModal';
+import { AndroidBoxInstallBanner } from './components/common/AndroidBoxInstallBanner';
+import { PWAInstallButton } from './components/common/PWAInstallButton';
+import { detectAndroidTVEnvironment } from './hooks/usePWAInstall';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 
 const Home = lazyWithRetry(() => import('./pages/Home'));
@@ -166,6 +169,27 @@ export default function App() {
   // Enable TV remote control navigation when TV mode is active
   useTVRemoteNavigation();
 
+  // Auto-enable TV Mode when launched from ?tv=1 shortcut or standalone Android TV Box
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tvParam = params.get('tv');
+      if (tvParam === '1') {
+        useAppStore.getState().setTVMode(true);
+        return;
+      }
+      const isStandalone =
+        window.matchMedia?.('(display-mode: standalone)').matches ||
+        window.matchMedia?.('(display-mode: fullscreen)').matches;
+      const { isAndroidTV } = detectAndroidTVEnvironment();
+      const autoKey = 'novastream_tv_auto_applied';
+      if (isStandalone && isAndroidTV && !sessionStorage.getItem(autoKey)) {
+        sessionStorage.setItem(autoKey, '1');
+        useAppStore.getState().setTVMode(true);
+      }
+    } catch {}
+  }, []);
+
   // Prevent screen sleep / standby mode across computers, phones, tablets, and smart TVs
   useWakeLock();
 
@@ -299,6 +323,7 @@ export default function App() {
                   >
                     <Search className="w-4 h-4" />
                   </button>
+                  <PWAInstallButton variant="compact" />
                   <DuoBadge />
                   <CastBadge />
                   <VPNBadge compact={true} />
@@ -328,6 +353,9 @@ export default function App() {
 
             {/* Admin Announcements & Communications Banner */}
             {!isPlayingMedia && isInterfaceVisible && <AdminAnnouncementBanner />}
+
+            {/* Android TV Box Install Prompt Banner (shown only on Android TV Boxes when not yet installed) */}
+            {!isPlayingMedia && isInterfaceVisible && <AndroidBoxInstallBanner />}
 
             <main className="flex-1 min-w-0">{appRoutes}</main>
           </div>
